@@ -1,7 +1,7 @@
 import React from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { Redirect, Tabs } from 'expo-router'
-import { BookOpen, CalendarDays, Grid3x3, Package, Sun } from 'lucide-react-native'
+import { CheckSquare, Home, MapPin, ScanLine, Settings } from 'lucide-react-native'
 import { useSession } from '@/auth/AuthProvider'
 import { useServer } from '@/config/ServerProvider'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -54,38 +54,39 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Today',
-          tabBarIcon: ({ color, size }) => <Sun size={size} color={color} />,
+          title: 'Home',
+          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="calendar"
+        name="rooms"
         options={{
-          title: 'Calendar',
-          tabBarIcon: ({ color, size }) => <CalendarDays size={size} color={color} />,
+          title: 'Rooms',
+          tabBarIcon: ({ color, size }) => <MapPin size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="garden"
+        name="scan"
         options={{
-          title: 'Beds',
-          tabBarIcon: ({ color, size }) => <Grid3x3 size={size} color={color} />,
+          title: 'Scan',
+          tabBarIcon: ({ color, size }) => <ScanLine size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="journal"
+        name="checklists"
         options={{
-          title: 'Journal',
-          tabBarIcon: ({ color, size }) => <BookOpen size={size} color={color} />,
+          title: 'Lists',
+          tabBarIcon: ({ color, size }) => <CheckSquare size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="more"
+        name="settings"
         options={{
-          title: 'Seeds',
-          tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
+          title: 'Settings',
+          tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
         }}
       />
+      {(['calendar','garden','journal','more'] as const).map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
     </Tabs>
   )
 }

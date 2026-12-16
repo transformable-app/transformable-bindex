@@ -5,7 +5,7 @@ import { secureSession } from '@/auth/secureSession'
 export const API_ORIGIN =
   process.env.EXPO_PUBLIC_API_URL ||
   (Constants.expoConfig?.extra?.apiUrl as string | undefined) ||
-  (__DEV__ ? 'http://localhost:3000' : 'https://trellis.transformable.app')
+  (__DEV__ ? 'http://localhost:3000' : 'https://bindex.formable.app')
 
 export async function getAuthToken(): Promise<string> {
   return (await secureSession.get()) ?? ''

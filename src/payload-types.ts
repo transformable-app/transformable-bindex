@@ -80,6 +80,11 @@ export interface Config {
     reminders: Reminder;
     'plant-reports': PlantReport;
     'trellis-cache': TrellisCache;
+    homes: Home;
+    rooms: Room;
+    containers: Container;
+    items: Item;
+    checklists: Checklist;
     pages: Page;
     posts: Post;
     'business-profiles': BusinessProfile;
@@ -129,6 +134,11 @@ export interface Config {
     reminders: RemindersSelect<false> | RemindersSelect<true>;
     'plant-reports': PlantReportsSelect<false> | PlantReportsSelect<true>;
     'trellis-cache': TrellisCacheSelect<false> | TrellisCacheSelect<true>;
+    homes: HomesSelect<false> | HomesSelect<true>;
+    rooms: RoomsSelect<false> | RoomsSelect<true>;
+    containers: ContainersSelect<false> | ContainersSelect<true>;
+    items: ItemsSelect<false> | ItemsSelect<true>;
+    checklists: ChecklistsSelect<false> | ChecklistsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'business-profiles': BusinessProfilesSelect<false> | BusinessProfilesSelect<true>;
@@ -5795,6 +5805,102 @@ export interface TrellisCache {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homes".
+ */
+export interface Home {
+  id: string;
+  user: string | User;
+  name: string;
+  codePrefix: string;
+  revision?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rooms".
+ */
+export interface Room {
+  id: string;
+  user: string | User;
+  home: string | Home;
+  name: string;
+  slug?: string | null;
+  icon?: string | null;
+  zones?: string[] | null;
+  sortOrder?: number | null;
+  clientId?: string | null;
+  revision?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "containers".
+ */
+export interface Container {
+  id: string;
+  user: string | User;
+  home: string | Home;
+  room: string | Room;
+  zoneLabel?: string | null;
+  code: string;
+  name: string;
+  colorHex?: string | null;
+  iconKey?: string | null;
+  photo?: (string | null) | Media;
+  notes?: string | null;
+  archived?: boolean | null;
+  clientId?: string | null;
+  revision?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "items".
+ */
+export interface Item {
+  id: string;
+  user: string | User;
+  home: string | Home;
+  container: string | Container;
+  name: string;
+  quantity?: number | null;
+  category?: string | null;
+  photo?: (string | null) | Media;
+  notes?: string | null;
+  clientId?: string | null;
+  revision?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "checklists".
+ */
+export interface Checklist {
+  id: string;
+  user: string | User;
+  home: string | Home;
+  title: string;
+  kind?: ('moving' | 'trip' | 'seasonal' | 'audit' | 'custom') | null;
+  entries?:
+    | {
+        container: string | Container;
+        checked?: boolean | null;
+        checkedAt?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  clientId?: string | null;
+  revision?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "seo-report-results".
  */
 export interface SeoReportResult {
@@ -6472,6 +6578,26 @@ export interface PayloadLockedDocument {
         value: string | TrellisCache;
       } | null)
     | ({
+        relationTo: 'homes';
+        value: string | Home;
+      } | null)
+    | ({
+        relationTo: 'rooms';
+        value: string | Room;
+      } | null)
+    | ({
+        relationTo: 'containers';
+        value: string | Container;
+      } | null)
+    | ({
+        relationTo: 'items';
+        value: string | Item;
+      } | null)
+    | ({
+        relationTo: 'checklists';
+        value: string | Checklist;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: string | Page;
       } | null)
@@ -6907,6 +7033,97 @@ export interface TrellisCacheSelect<T extends boolean = true> {
   kind?: T;
   payload?: T;
   expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "homes_select".
+ */
+export interface HomesSelect<T extends boolean = true> {
+  user?: T;
+  name?: T;
+  codePrefix?: T;
+  revision?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rooms_select".
+ */
+export interface RoomsSelect<T extends boolean = true> {
+  user?: T;
+  home?: T;
+  name?: T;
+  slug?: T;
+  icon?: T;
+  zones?: T;
+  sortOrder?: T;
+  clientId?: T;
+  revision?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "containers_select".
+ */
+export interface ContainersSelect<T extends boolean = true> {
+  user?: T;
+  home?: T;
+  room?: T;
+  zoneLabel?: T;
+  code?: T;
+  name?: T;
+  colorHex?: T;
+  iconKey?: T;
+  photo?: T;
+  notes?: T;
+  archived?: T;
+  clientId?: T;
+  revision?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "items_select".
+ */
+export interface ItemsSelect<T extends boolean = true> {
+  user?: T;
+  home?: T;
+  container?: T;
+  name?: T;
+  quantity?: T;
+  category?: T;
+  photo?: T;
+  notes?: T;
+  clientId?: T;
+  revision?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "checklists_select".
+ */
+export interface ChecklistsSelect<T extends boolean = true> {
+  user?: T;
+  home?: T;
+  title?: T;
+  kind?: T;
+  entries?:
+    | T
+    | {
+        container?: T;
+        checked?: T;
+        checkedAt?: T;
+        note?: T;
+        id?: T;
+      };
+  clientId?: T;
+  revision?: T;
   updatedAt?: T;
   createdAt?: T;
 }

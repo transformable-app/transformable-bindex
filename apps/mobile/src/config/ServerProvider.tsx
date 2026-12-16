@@ -37,7 +37,7 @@ async function verifyServerConfig(origin: string): Promise<MobileConfig> {
   const client = createApiClient(origin, async () => '')
   const cfg = await client.config()
   if (!cfg || cfg.apiVersion !== '1') {
-    throw new Error('This server does not support Trellis mobile API v1.')
+    throw new Error('This server does not support the Bindex mobile API v1.')
   }
   return cfg
 }

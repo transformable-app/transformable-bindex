@@ -3,6 +3,8 @@ import { seedTrellisCatalogEndpoint } from './endpoints/seedTrellis'
 import { loadPlantLibraryEndpoint } from './endpoints/loadPlantLibrary'
 import { trellisEndpoints } from './endpoints/trellis'
 import { trellisCollections } from './collections/Trellis'
+import { bindexCollections } from './collections/Bindex'
+import { bindexEndpoints } from './endpoints/bindex'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import sharp from 'sharp'
@@ -162,6 +164,16 @@ export default buildConfig({
       await mongo.collection('plantings').createIndex({ user: 1, status: 1 })
       await mongo.collection('journal-entries').createIndex({ garden: 1, entryDate: -1 })
       await mongo.collection('reminders').createIndex({ user: 1, dueDate: 1 })
+      await mongo.collection('homes').createIndex({ user: 1 })
+      await mongo.collection('rooms').createIndex({ home: 1, sortOrder: 1 })
+      await mongo.collection('rooms').createIndex({ home: 1, name: 1 })
+      await mongo.collection('containers').createIndex({ home: 1, code: 1 }, { unique: true })
+      await mongo.collection('containers').createIndex({ home: 1, room: 1 })
+      await mongo.collection('containers').createIndex({ user: 1, clientId: 1 }, { sparse: true })
+      await mongo.collection('items').createIndex({ home: 1, container: 1 })
+      await mongo.collection('items').createIndex({ home: 1, name: 1 })
+      await mongo.collection('items').createIndex({ user: 1, clientId: 1 }, { sparse: true })
+      await mongo.collection('checklists').createIndex({ user: 1, home: 1 })
 
       const cache = mongo.collection('trellis-caches')
       const indexes = await cache.indexes().catch((error: { code?: number }) => {
@@ -183,6 +195,7 @@ export default buildConfig({
   }),
   collections: [
     ...trellisCollections,
+    ...bindexCollections,
     Pages,
     Posts,
     BusinessProfiles,
@@ -210,6 +223,7 @@ export default buildConfig({
     browseByFolder: false,
   },
   endpoints: [
+    ...bindexEndpoints,
     deleteTrellisCache,
     seedTrellisCatalogEndpoint,
     loadPlantLibraryEndpoint,

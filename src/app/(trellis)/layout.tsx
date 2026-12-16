@@ -2,9 +2,8 @@ import '../(frontend)/globals.css'
 import './trellis.css'
 
 export const metadata = {
-  title: 'Trellis — Morning · Garden planner & planting calendar',
-  description:
-    'Open Trellis to see what needs watering, what is ready to pick, and your personalized planting calendar.',
+  title: 'Bindex — Home inventory',
+  description: 'Know what is in every bin, where it lives, and find it when you need it.',
 }
 
 export default function TrellisLayout({ children }: { children: React.ReactNode }) {

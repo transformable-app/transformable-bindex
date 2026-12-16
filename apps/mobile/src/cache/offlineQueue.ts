@@ -3,6 +3,7 @@ import { cacheKeys, cacheStorage, createCacheStorage, type KeyValueStorage } fro
 import { isTransientError } from './network'
 
 export type QueuedMutation =
+  | { id:string; kind:'bindex_request'; payload:{path:string;method:string;body?:unknown;localId?:string}; createdAt:number; attempts:number; lastError?:string }
   | {
       id: string
       kind: 'journal_create'

@@ -1,29 +1,30 @@
 {
   "expo": {
-    "name": "Trellis",
-    "slug": "trellis",
+    "name": "Bindex",
+    "slug": "bindex",
     "version": "0.1.0",
     "orientation": "portrait",
-    "scheme": "trellis",
+    "scheme": "bindex",
+    "extra": { "apiUrl": "https://bindex.formable.app" },
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#faf7e9"
+      "backgroundColor": "#f7f8f5"
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.transformable.trellis",
+      "bundleIdentifier": "app.transformable.bindex",
       "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#173f30"
+        "backgroundColor": "#18654e"
       },
-      "package": "app.transformable.trellis"
+      "package": "app.transformable.bindex"
     },
     "web": {
       "favicon": "./assets/favicon.png"

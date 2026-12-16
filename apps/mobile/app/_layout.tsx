@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { ServerProvider } from '@/config/ServerProvider'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
-import { GardenProvider } from '@/lib/GardenContext'
+import { InventoryProvider } from '@/lib/InventoryContext'
 
 function RootShell() {
   const { mode, colors } = useTheme()
@@ -37,9 +37,9 @@ export default function RootLayout() {
       <ServerProvider>
         <ThemeProvider>
           <AuthProvider>
-            <GardenProvider>
+            <InventoryProvider>
               <RootShell />
-            </GardenProvider>
+            </InventoryProvider>
           </AuthProvider>
         </ThemeProvider>
       </ServerProvider>
