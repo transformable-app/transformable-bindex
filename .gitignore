@@ -1,0 +1,35 @@
+build
+dist / media
+node_modules
+.DS_Store
+.context/
+.env
+.next
+.vercel
+.pnpm-store
+
+# Payload default media upload directory
+public/media/
+
+public/robots.txt
+public/sitemap*.xml
+
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+docs/business-profile-firecrawl/
+
+# MongoDB
+dump
+mongodb_dump
+
+# Mobile (Expo)
+apps/mobile/.expo/
+apps/mobile/node_modules/
+apps/mobile/ios/
+apps/mobile/android/

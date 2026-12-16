@@ -1,0 +1,9 @@
+overrides:
+  image-size: '2.0.3'
+  postcss: '8.5.34'
+  # Expo prebuild pipes the template into tar.extract(), which requires tar 7.
+  '@expo/cli>tar': '7.5.24'
+
+patchedDependencies:
+  # Metro 0.82 uses the old callable image-size API for buffers and paths.
+  metro@0.82.5: patches/metro@0.82.5.patch

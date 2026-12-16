@@ -1,0 +1,48 @@
+import React from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { ServerProvider } from '@/config/ServerProvider'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
+import { GardenProvider } from '@/lib/GardenContext'
+
+function RootShell() {
+  const { mode, colors } = useTheme()
+  return (
+    <>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.paper },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(onboarding)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="plant/[slug]" />
+        <Stack.Screen name="bed/[id]/edit" />
+        <Stack.Screen name="reminders" />
+        <Stack.Screen name="paywall" />
+      </Stack>
+    </>
+  )
+}
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ServerProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <GardenProvider>
+              <RootShell />
+            </GardenProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </ServerProvider>
+    </GestureHandlerRootView>
+  )
+}

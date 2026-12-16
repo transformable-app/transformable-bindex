@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Trellis",
+    "slug": "trellis",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "trellis",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#faf7e9"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.transformable.trellis",
+      "buildNumber": "1"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#173f30"
+      },
+      "package": "app.transformable.trellis"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withTrellisFmt",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Trellis uses your location to detect your USDA hardiness zone and local frost dates."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Trellis uses your photo library to attach photos to garden journal entries."
+        }
+      ]
+    ]
+  }
+}

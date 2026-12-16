@@ -1,0 +1,323 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: unset;
+    font-weight: unset;
+  }
+
+  :root {
+    /* #fff5d0 - light cream */
+    --background: 47 100% 91%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 45 100% 95%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 240 6% 80%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+
+    --radius: 0.2rem;
+
+    --success: 196 52% 74%;
+    --warning: 34 89% 85%;
+    --error: 10 100% 86%;
+
+    --font-body: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+    --font-heading: var(--font-anton), sans-serif;
+    --font-accent: var(--font-inter), Arial, Helvetica, sans-serif;
+
+    --header-background: 22 99% 60%;
+    --header-foreground: 0 0% 100%;
+    --header-link: 47 100% 91%;
+    --header-link-hover: 47 100% 91%;
+    --header-accent: 22 99% 60%;
+
+    --block-surface: 39 62% 83%;
+    --block-surface-foreground: 45 33% 9%;
+    --block-card-background: 22 95% 51%;
+    --block-card-foreground: 0 0% 100%;
+    --block-accent: 22 95% 51%;
+    --block-accent-foreground: 47 100% 91%;
+    --block-border: 38 35% 66%;
+    --block-tab-active: 21 100% 50%;
+    --block-tab-inactive: 44 100% 7%;
+    --block-tab-foreground: 42 50% 88%;
+    --block-step-orange: 23 96% 46%;
+    --block-step-teal: 175 84% 32%;
+    --block-step-green: 82 78% 27%;
+  }
+
+  [data-theme='dark'] {
+    /* Match footer bg #271d02 for seamless dark theme */
+    --background: 46 90% 8%;
+    --foreground: 43 33% 96%;
+
+    --card: 0 0% 4%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 0, 0%, 15%, 0.8;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+
+    --success: 196 100% 14%;
+    --warning: 34 51% 25%;
+    --error: 10 39% 43%;
+
+    --block-surface: 39 88% 8%;
+    --block-surface-foreground: 47 100% 91%;
+    --block-border: 41 32% 18%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground min-h-[100vh] flex flex-col;
+  }
+}
+
+/* Hero slider: fonts and sizing for Lexical rich text (prose disabled on this RichText) */
+.hero-slider-content h1 {
+  font-family: var(--font-heading), sans-serif;
+  color: hsl(var(--block-accent-foreground));
+  font-size: 3.5rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+@media (min-width: 1024px) {
+  .hero-slider-content h1 {
+    font-size: 7.5rem;
+  }
+}
+.hero-slider-content p {
+  font-family: var(--font-accent), sans-serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: white;
+}
+
+.index-page-title {
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 400;
+  font-size: clamp(3rem, 8vw, 100px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+html {
+  opacity: 0;
+}
+
+html[data-theme='dark'],
+html[data-theme='light'] {
+  opacity: initial;
+}
+
+/* Keep CMS Pages in the same warm, outdoorsy visual system as the journal at /. */
+@font-face {
+  font-family: JournalBody;
+  src: url(/journal/body.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: JournalDisplay;
+  src: url(/journal/display.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+body.trellis-cms {
+  --font-domine: JournalDisplay, Georgia, serif;
+  --font-barlow: JournalBody, sans-serif;
+  --background: 42 65% 96%;
+  --foreground: 100 12% 19%;
+  --card: 60 100% 99%;
+  --card-foreground: 100 12% 19%;
+  --popover: 60 100% 99%;
+  --popover-foreground: 100 12% 19%;
+  --primary: 13 68% 39%;
+  --primary-foreground: 40 100% 98%;
+  --secondary: 35 51% 89%;
+  --secondary-foreground: 100 12% 19%;
+  --muted: 35 51% 89%;
+  --muted-foreground: 30 16% 34%;
+  --accent: 30 61% 88%;
+  --accent-foreground: 15 70% 33%;
+  --border: 36 26% 75%;
+  --input: 36 26% 75%;
+  --ring: 13 68% 39%;
+  --header-background: 13 68% 39%;
+  --header-foreground: 40 100% 98%;
+  --header-link: 40 100% 98%;
+  --header-link-hover: 30 61% 88%;
+  --header-accent: 23 84% 58%;
+  --block-surface: 35 51% 89%;
+  --block-surface-foreground: 100 12% 19%;
+  --block-card-background: 60 100% 99%;
+  --block-card-foreground: 100 12% 19%;
+  --block-accent: 13 68% 39%;
+  --block-accent-foreground: 40 100% 98%;
+  --block-border: 36 26% 75%;
+  background: #fcf8ee;
+  color: #2c352b;
+  font-family: JournalBody, sans-serif;
+}
+
+body.trellis-cms .cms-page {
+  --paper: #fcf8ee;
+  --surface: #fffdf7;
+  --field: #fff;
+  --hover: #f5ebd9;
+  --hero: #ffdfab;
+  --selected: #a83f21;
+  --sun: #ef8039;
+  --rust: #a83f21;
+  --rule: #dfd6c4;
+  --dim: #716755;
+}
+
+body.trellis-cms .cms-page :is(button, input, select, textarea) {
+  font-family: JournalBody, sans-serif;
+}
+
+body.trellis-cms .cms-page :is(button, a[class*='bg-[#'], a[class*='bg-primary']) {
+  border-radius: 999px;
+}
+
+body.trellis-cms .cms-page [class~='bg-white'],
+body.trellis-cms .cms-page [class~='bg-card'],
+body.trellis-cms .cms-page [class*='bg-[#fff'],
+body.trellis-cms .cms-page [class*='bg-[#fef'] {
+  background-color: #fffdf7;
+}
+
+body.trellis-cms .cms-page [class*='text-[#181612'],
+body.trellis-cms .cms-page [class*='text-[#45352a'],
+body.trellis-cms .cms-page [class*='text-[#5f5f59'] {
+  color: #2c352b;
+}
+
+body.trellis-cms .cms-page [class*='border-[#c8c2b8'],
+body.trellis-cms .cms-page [class*='border-[#f1a200'] {
+  border-color: #dfd6c4;
+}
+
+body.trellis-cms .cms-page a[class*='bg-[#f1a200'] {
+  background-color: #a83f21;
+  border-color: #a83f21;
+  color: #fffdf7;
+}
+
+body.trellis-cms [class~='bg-background'] {
+  background-color: #fcf8ee;
+}
+
+body.trellis-cms .cms-page h1,
+body.trellis-cms .cms-page h2,
+body.trellis-cms .cms-page h3,
+body.trellis-cms .cms-page h4,
+body.trellis-cms .cms-page h5,
+body.trellis-cms .cms-page h6 {
+  font-family: JournalDisplay, Georgia, serif;
+  letter-spacing: -0.035em;
+  color: #2c352b;
+}
+
+[data-theme='dark'] body.trellis-cms {
+  --background: 100 12% 12%;
+  --foreground: 42 65% 96%;
+  --card: 100 12% 16%;
+  --card-foreground: 42 65% 96%;
+  --popover: 100 12% 16%;
+  --popover-foreground: 42 65% 96%;
+  --secondary: 100 12% 22%;
+  --secondary-foreground: 42 65% 96%;
+  --muted: 100 12% 22%;
+  --muted-foreground: 36 20% 72%;
+  --accent: 13 40% 28%;
+  --accent-foreground: 42 65% 96%;
+  --border: 100 12% 28%;
+  --input: 100 12% 28%;
+  --block-surface: 100 12% 17%;
+  --block-surface-foreground: 42 65% 96%;
+  --block-card-background: 100 12% 16%;
+  --block-card-foreground: 42 65% 96%;
+  --block-border: 100 12% 28%;
+  background: #20271f;
+  color: #fcf8ee;
+}
+
+[data-theme='dark'] body.trellis-cms [class~='bg-background'] {
+  background-color: #20271f;
+}
+
+[data-theme='dark'] body.trellis-cms .cms-page h1,
+[data-theme='dark'] body.trellis-cms .cms-page h2,
+[data-theme='dark'] body.trellis-cms .cms-page h3,
+[data-theme='dark'] body.trellis-cms .cms-page h4,
+[data-theme='dark'] body.trellis-cms .cms-page h5,
+[data-theme='dark'] body.trellis-cms .cms-page h6 {
+  color: #fcf8ee;
+}
+
+[data-theme='dark'] body.trellis-cms .cms-page [class~='bg-white'],
+[data-theme='dark'] body.trellis-cms .cms-page [class~='bg-card'],
+[data-theme='dark'] body.trellis-cms .cms-page [class*='bg-[#fff'],
+[data-theme='dark'] body.trellis-cms .cms-page [class*='bg-[#fef'] {
+  background-color: #293329;
+}
+
+[data-theme='dark'] body.trellis-cms .cms-page [class*='text-[#181612'],
+[data-theme='dark'] body.trellis-cms .cms-page [class*='text-[#45352a'],
+[data-theme='dark'] body.trellis-cms .cms-page [class*='text-[#5f5f59'] {
+  color: #fcf8ee;
+}

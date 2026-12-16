@@ -1,0 +1,115 @@
+@import '~@payloadcms/ui/scss';
+
+/* Orange color scheme from frontend (Tailwind orange-500 #f97316, orange-50 #fff7ed) */
+$before-dashboard-orange: #f97316;
+$before-dashboard-orange-bg: #fff7ed;
+$before-dashboard-orange-dark: #ea580c;
+/* Dark mode: orange tint on dark bg, no white */
+$before-dashboard-orange-bg-dark: #3d2206;
+$before-dashboard-orange-text-dark: #fdba74;
+$before-dashboard-orange-link-dark: #fb923c;
+
+.dashboard .before-dashboard {
+  margin-bottom: base(1.5);
+
+  &__banner {
+    /* Override success (green); use CSS vars from Admin settings when set */
+    background: var(--banner-bg, $before-dashboard-orange-bg) !important;
+    color: var(--banner-text, $before-dashboard-orange-dark) !important;
+
+    & a {
+      color: var(--banner-link, $before-dashboard-orange) !important;
+      font-weight: 600;
+
+      &:hover {
+        color: var(--banner-link-hover, $before-dashboard-orange-dark) !important;
+        text-decoration: underline;
+      }
+    }
+
+    & h4 {
+      margin: 0;
+    }
+
+    /* Spacing only when extra content is present (sibling follows h4) */
+    .before-dashboard__banner-extra {
+      margin-top: base(0.5);
+    }
+  }
+
+  &__instructions {
+    list-style: decimal;
+    margin-bottom: base(0.5);
+
+    & li {
+      width: 100%;
+    }
+  }
+
+  & a:hover {
+    opacity: 0.85;
+  }
+
+  &__toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: base(0.5);
+    margin-top: base(0.75);
+    padding: base(0.625) base(0.75);
+    background: var(--theme-elevation-50);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+  }
+
+  &__toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: base(0.5);
+
+    .btn {
+      margin-block: 0;
+    }
+  }
+
+  &__toolbar-status {
+    display: flex;
+    flex-direction: column;
+    gap: base(0.25);
+    padding-top: base(0.375);
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+
+  &__toolbar-message {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--theme-text);
+
+    &--muted {
+      color: var(--theme-elevation-600);
+    }
+
+    &--ok {
+      color: var(--theme-success-500);
+    }
+
+    &--failed {
+      color: var(--theme-error-500);
+    }
+  }
+}
+
+/* Dark mode: use CSS vars from Admin settings when set */
+html[data-theme='dark'] .dashboard .before-dashboard__banner {
+  background: var(--banner-bg-dark, $before-dashboard-orange-bg-dark) !important;
+  color: var(--banner-text-dark, $before-dashboard-orange-text-dark) !important;
+
+  a {
+    color: var(--banner-link-dark, $before-dashboard-orange-link-dark) !important;
+
+    &:hover {
+      color: var(--banner-text-dark, $before-dashboard-orange-text-dark) !important;
+    }
+  }
+}
