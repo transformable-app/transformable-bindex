@@ -14,7 +14,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: transformable-app/transformable-trellis
+  IMAGE_NAME: transformable-app/transformable-bindex
 
 jobs:
   build:

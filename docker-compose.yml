@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${TRELLIS_IMAGE:-ghcr.io/transformable-app/transformable-trellis:latest}
+    image: ${BINDEX_IMAGE:-ghcr.io/transformable-app/transformable-bindex:latest}
     restart: unless-stopped
     depends_on:
       - mongo
