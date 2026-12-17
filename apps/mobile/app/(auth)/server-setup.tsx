@@ -12,13 +12,13 @@ import {
   View,
 } from 'react-native'
 import { router } from 'expo-router'
-import { ArrowRight, Sprout, X } from 'lucide-react-native'
+import { ArrowRight, Package, X } from 'lucide-react-native'
 import { useServer } from '@/config/ServerProvider'
 import { useSession } from '@/auth/AuthProvider'
 import { normalizeServerOrigin } from '@/config/server'
 import { useTheme } from '@/theme/ThemeProvider'
 import { fonts } from '@/theme/tokens'
-import { TrellisMark } from '@/components/TrellisMark'
+import { Boxes } from 'lucide-react-native'
 
 export default function ServerSetupScreen() {
   const { colors } = useTheme()
@@ -81,9 +81,9 @@ export default function ServerSetupScreen() {
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.brandRow}>
-            <TrellisMark size={38} color={colors.ink} />
+            <Boxes size={38} color={colors.ink} />
             <Text style={[styles.brandName, { color: colors.ink, fontFamily: fonts.display }]}>
-              Trellis
+              Bindex
             </Text>
           </View>
 
@@ -94,7 +94,7 @@ export default function ServerSetupScreen() {
             Connect your server.
           </Text>
           <Text style={[styles.subtitle, { color: colors.dim, fontFamily: fonts.body }]}>
-            Enter the URL of your Trellis deployment. We’ll verify its mobile API before signing in.
+            Enter the URL of your Bindex deployment. We’ll verify its mobile API before signing in.
           </Text>
 
           <TextInput
@@ -102,7 +102,7 @@ export default function ServerSetupScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-            placeholder="https://trellis.transformable.app"
+            placeholder="https://bindex.formable.app"
             placeholderTextColor={colors.dim}
             value={value}
             onChangeText={setValue}
@@ -149,14 +149,11 @@ export default function ServerSetupScreen() {
             accessibilityRole="button"
             disabled={busy}
             onPress={() => void continueInDemo()}
-            style={[
-              styles.secondaryBtn,
-              { backgroundColor: colors.hero, borderColor: colors.ink },
-            ]}
+            style={[styles.secondaryBtn, { backgroundColor: colors.hero, borderColor: colors.ink }]}
           >
-            <Sprout size={16} color="#16392b" />
+            <Package size={16} color="#16392b" />
             <Text style={[styles.secondaryBtnText, { color: '#16392b', fontFamily: fonts.body }]}>
-              Explore demo garden
+              Explore sample bins
             </Text>
           </TouchableOpacity>
 
@@ -170,7 +167,9 @@ export default function ServerSetupScreen() {
               ]}
             >
               <X size={16} color={colors.ink} />
-              <Text style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}>
+              <Text
+                style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}
+              >
                 Cancel
               </Text>
             </TouchableOpacity>
@@ -190,7 +189,13 @@ const styles = StyleSheet.create({
   kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
   title: { fontSize: 34, fontWeight: '700', lineHeight: 40 },
   subtitle: { fontSize: 15, lineHeight: 22 },
-  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+  },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',

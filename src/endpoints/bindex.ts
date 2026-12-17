@@ -1,9 +1,11 @@
+import { starterEndpoint } from './bindexStarter'
 import type { Endpoint } from 'payload'
 import { normalizeCode } from '@/lib/bindex/codes'
 
 const requireUser = (req: Parameters<NonNullable<Endpoint['handler']>>[0]) => req.user
 
 export const bindexEndpoints: Endpoint[] = [
+  starterEndpoint,
   {
     path: '/mobile/v1/homes/:homeId/checklists', method: 'post',
     handler: async (req) => {

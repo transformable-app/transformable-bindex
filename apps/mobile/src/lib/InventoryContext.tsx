@@ -1,4 +1,13 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
+import { FREE_MAX_CONTAINERS } from '@web/lib/bindex/pricing'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type PropsWithChildren,
+} from 'react'
 import { useSession } from '@/auth/AuthProvider'
 import { useServer } from '@/config/ServerProvider'
 import { cacheStorage, cacheKeys } from '@/cache/cacheStorage'
@@ -6,25 +15,328 @@ import { demoContainers, demoRooms } from '@web/lib/bindex/demoInventory'
 import { offlineQueue } from '@/cache/offlineQueue'
 
 export type BinItem = { id: string; name: string; quantity: number }
-export type Bin = { id: string; code: string; name: string; room: string; roomId?: string; zoneLabel: string; colorHex: string; iconKey: string; items: BinItem[] }
+export type Bin = {
+  id: string
+  code: string
+  name: string
+  room: string
+  roomId?: string
+  zoneLabel: string
+  colorHex: string
+  iconKey: string
+  items: BinItem[]
+}
 export type Room = { id: string; name: string }
-type Inventory = { home: { id: string; name: string }; rooms: Room[]; containers: Bin[]; checklists: Array<{ id: string; title: string; entries: Array<{ container: string; checked: boolean }> }> }
-const sample: Inventory = { home: { id: 'demo-home', name: 'My Home' }, rooms: demoRooms.map((name, i) => ({ id: `room-${i}`, name })), containers: demoContainers.map((bin, i) => ({ id: `bin-${i}`, code: bin.code, name: bin.name, room: bin.room, roomId: `room-${demoRooms.indexOf(bin.room)}`, zoneLabel: bin.zone, colorHex: bin.color, iconKey: 'package', items: bin.items.map((name, j) => ({ id: `item-${i}-${j}`, name, quantity: 1 })) })), checklists: [{ id: 'demo-checklist', title: 'Pack for the move', entries: [] }] }
-type Ctx = { data: Inventory; loading: boolean; offline: boolean; refresh: () => Promise<void>; addBin: (input: { name: string; room: string; zoneLabel: string; items: string }) => Promise<void>; addRoom: (name: string) => Promise<void>; toggle: (code: string) => Promise<void>; addItem:(containerId:string,name:string)=>Promise<void>; removeItem:(containerId:string,itemId:string)=>Promise<void> }
+type Inventory = {
+  limit: number | null
+  home: { id: string; name: string }
+  rooms: Room[]
+  containers: Bin[]
+  checklists: Array<{
+    id: string
+    title: string
+    entries: Array<{ container: string; checked: boolean }>
+  }>
+}
+const empty: Inventory = {
+  limit: FREE_MAX_CONTAINERS,
+  home: { id: '', name: 'My Home' },
+  rooms: [],
+  containers: [],
+  checklists: [],
+}
+const sample: Inventory = {
+  limit: FREE_MAX_CONTAINERS,
+  home: { id: 'demo-home', name: 'My Home' },
+  rooms: demoRooms.map((name, i) => ({ id: `room-${i}`, name })),
+  containers: demoContainers.map((bin, i) => ({
+    id: `bin-${i}`,
+    code: bin.code,
+    name: bin.name,
+    room: bin.room,
+    roomId: `room-${demoRooms.indexOf(bin.room)}`,
+    zoneLabel: bin.zone,
+    colorHex: bin.color,
+    iconKey: 'package',
+    items: bin.items.map((name, j) => ({ id: `item-${i}-${j}`, name, quantity: 1 })),
+  })),
+  checklists: [{ id: 'demo-checklist', title: 'Pack for the move', entries: [] }],
+}
+type Ctx = {
+  renameBin: (id: string, name: string) => Promise<void>
+  data: Inventory
+  loading: boolean
+  offline: boolean
+  refresh: () => Promise<void>
+  addBin: (input: { name: string; room: string; zoneLabel: string; items: string }) => Promise<void>
+  addRoom: (name: string) => Promise<void>
+  toggle: (code: string) => Promise<void>
+  addItem: (containerId: string, name: string) => Promise<void>
+  removeItem: (containerId: string, itemId: string) => Promise<void>
+}
 const Context = createContext<Ctx | null>(null)
-const rel = (value: unknown): string => typeof value === 'object' && value && 'id' in value ? String((value as {id:string}).id) : String(value ?? '')
+const rel = (value: unknown): string =>
+  typeof value === 'object' && value && 'id' in value
+    ? String((value as { id: string }).id)
+    : String(value ?? '')
 
 export function InventoryProvider({ children }: PropsWithChildren) {
- const { session, token, isDemoMode } = useSession(); const { origin } = useServer(); const [data,setData]=useState(sample); const [loading,setLoading]=useState(true); const [offline,setOffline]=useState(false)
- const request=useCallback(async(path:string,method='GET',body?:unknown)=>{const response=await fetch(`${origin}${path}`,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`JWT ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok)throw new Error(`Bindex API ${response.status}`);return response.json()},[origin,token])
- const mutate=useCallback(async(path:string,method:string,body?:unknown,localId?:string)=>{try{return await request(path,method,body)}catch(error){if(!isDemoMode&&session?.id){await offlineQueue.enqueue(`bindex:${session.id}`,{kind:'bindex_request',payload:{path,method,body,localId}});setOffline(true);return null}throw error}},[request,isDemoMode,session])
- const refresh=useCallback(async()=>{if(isDemoMode||!session||!origin){setData(sample);setLoading(false);return}try{let homes=await request('/api/mobile/v1/homes');let home=homes.docs?.[0];if(!home){const created=await request('/api/homes','POST',{user:session.id,name:'My Home',codePrefix:'BX'});home=created.doc??created}let snapshot=await request(`/api/mobile/v1/homes/${home.id}`);if(!snapshot.checklists?.length){await request(`/api/mobile/v1/homes/${home.id}/checklists`,'POST',{});snapshot=await request(`/api/mobile/v1/homes/${home.id}`)}const rooms=(snapshot.rooms??[]).map((r:any)=>({id:rel(r.id),name:r.name}));const bins=(snapshot.containers??[]).map((b:any)=>({id:rel(b.id),code:b.code,name:b.name,room:rooms.find((r:Room)=>r.id===rel(b.room))?.name??'Room',roomId:rel(b.room),zoneLabel:b.zoneLabel??'',colorHex:b.colorHex??'#317863',iconKey:b.iconKey??'package',items:(snapshot.items??[]).filter((i:any)=>rel(i.container)===rel(b.id)).map((i:any)=>({id:rel(i.id),name:i.name,quantity:i.quantity??1}))}));const next={home:{id:rel(home.id),name:home.name},rooms,containers:bins,checklists:snapshot.checklists??[]};setData(next);setOffline(false);await cacheStorage.set(cacheKeys.garden(`bindex:${session.id}`),next)}catch{const cached=await cacheStorage.get<Inventory>(cacheKeys.garden(`bindex:${session.id}`));setData(cached?.value??sample);setOffline(true)}finally{setLoading(false)}},[isDemoMode,session,origin,request])
- useEffect(()=>{void refresh().then(async()=>{if(!isDemoMode&&session?.id&&!offline){const ids=new Map<string,string>();const replace=(value:any):any=>typeof value==='string'?[...ids].reduce((text,[local,server])=>text.replaceAll(local,server),value):Array.isArray(value)?value.map(replace):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,replace(v)])):value;await offlineQueue.flush(`bindex:${session.id}`,async item=>{if(item.kind==='bindex_request'){const path=replace(item.payload.path);const result=await request(path,item.payload.method,replace(item.payload.body));if(item.payload.localId&&result?.id)ids.set(item.payload.localId,String(result.id))}});await refresh()}})},[refresh,isDemoMode,session,offline,request])
- const addRoom=useCallback(async(name:string)=>{if(isDemoMode){setData(d=>({...d,rooms:[...d.rooms,{id:`room-${Date.now()}`,name}]}));return}const room=await mutate(`/api/mobile/v1/homes/${data.home.id}/rooms`,'POST',{name});setData(d=>({...d,rooms:[...d.rooms,{id:rel(room?.id??`local-${Date.now()}`),name}]}))},[isDemoMode,mutate,data.home.id])
- const addBin=useCallback(async(input:{name:string;room:string;zoneLabel:string;items:string})=>{const names=input.items.split(',').map(x=>x.trim()).filter(Boolean);const code=Math.random().toString(36).slice(2,6).toUpperCase();const room=data.rooms.find(r=>r.name===input.room);const localId=`local-bin-${Date.now()}`;const local={id:localId,code,name:input.name,room:input.room,roomId:room?.id,zoneLabel:input.zoneLabel,colorHex:'#317863',iconKey:'package',items:names.map((name,i)=>({id:`${code}-${i}`,name,quantity:1}))};setData(d=>({...d,containers:[local,...d.containers]}));if(isDemoMode)return;if(!room)throw new Error('Choose a room first');const result=await mutate(`/api/mobile/v1/homes/${data.home.id}/containers`,'POST',{room:room.id,name:input.name,zoneLabel:input.zoneLabel,code,items:names,clientId:localId},localId);if(result)await refresh()},[isDemoMode,data,mutate,refresh])
- const addItem=useCallback(async(containerId:string,name:string)=>{setData(d=>({...d,containers:d.containers.map(b=>b.id===containerId?{...b,items:[...b.items,{id:`i-${Date.now()}`,name,quantity:1}]}:b)}));if(isDemoMode)return;await mutate(`/api/mobile/v1/containers/${containerId}/items`,'POST',{name})},[isDemoMode,mutate])
- const removeItem=useCallback(async(containerId:string,itemId:string)=>{setData(d=>({...d,containers:d.containers.map(b=>b.id===containerId?{...b,items:b.items.filter(i=>i.id!==itemId)}:b)}));if(!isDemoMode)await mutate(`/api/mobile/v1/items/${itemId}`,'DELETE')},[isDemoMode,mutate])
- const toggle=useCallback(async(code:string)=>{const bin=data.containers.find(b=>b.code===code);if(!bin)return;const list=data.checklists[0];const entries=list?.entries??[];const exists=entries.find(e=>rel(e.container)===bin.id);const next=[...entries.filter(e=>rel(e.container)!==bin.id),{container:bin.id,checked:!exists?.checked}];setData(d=>({...d,checklists:d.checklists.map((c,i)=>i===0?{...c,entries:next}:c)}));if(!isDemoMode&&list?.id)await mutate(`/api/mobile/v1/checklists/${list.id}`,'PATCH',{entries:next})},[data,isDemoMode,mutate])
- const value=useMemo(()=>({data,loading,offline,refresh,addBin,addRoom,toggle,addItem,removeItem}),[data,loading,offline,refresh,addBin,addRoom,toggle,addItem,removeItem]);return <Context.Provider value={value}>{children}</Context.Provider>
+  const { session, token, isDemoMode } = useSession()
+  const { origin } = useServer()
+  const [data, setData] = useState(empty)
+  const [loading, setLoading] = useState(true)
+  const [offline, setOffline] = useState(false)
+  const request = useCallback(
+    async (path: string, method = 'GET', body?: unknown) => {
+      const response = await fetch(`${origin}${path}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `JWT ${token}` } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      })
+      if (!response.ok) throw new Error(`Bindex API ${response.status}`)
+      return response.json()
+    },
+    [origin, token],
+  )
+  const mutate = useCallback(
+    async (path: string, method: string, body?: unknown, localId?: string) => {
+      try {
+        return await request(path, method, body)
+      } catch (error) {
+        if (!isDemoMode && session?.id) {
+          await offlineQueue.enqueue(`bindex:${session.id}`, {
+            kind: 'bindex_request',
+            payload: { path, method, body, localId },
+          })
+          setOffline(true)
+          return null
+        }
+        throw error
+      }
+    },
+    [request, isDemoMode, session],
+  )
+  const refresh = useCallback(async () => {
+    if (isDemoMode || !session || !origin) {
+      setData(isDemoMode ? sample : empty)
+      setOffline(false)
+      setLoading(false)
+      return
+    }
+    try {
+      const plan = await request('/api/mobile/v1/inventory/start', 'POST', {})
+      let homes = await request('/api/mobile/v1/homes')
+      let home = homes.docs?.[0]
+      if (!home) {
+        const created = await request('/api/homes', 'POST', {
+          user: session.id,
+          name: 'My Home',
+          codePrefix: 'BX',
+        })
+        home = created.doc ?? created
+      }
+      let snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
+      if (!snapshot.checklists?.length) {
+        await request(`/api/mobile/v1/homes/${home.id}/checklists`, 'POST', {})
+        snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
+      }
+      const rooms = (snapshot.rooms ?? []).map((r: any) => ({ id: rel(r.id), name: r.name }))
+      const bins = (snapshot.containers ?? []).map((b: any) => ({
+        id: rel(b.id),
+        code: b.code,
+        name: b.name,
+        room: rooms.find((r: Room) => r.id === rel(b.room))?.name ?? 'Room',
+        roomId: rel(b.room),
+        zoneLabel: b.zoneLabel ?? '',
+        colorHex: b.colorHex ?? '#317863',
+        iconKey: b.iconKey ?? 'package',
+        items: (snapshot.items ?? [])
+          .filter((i: any) => rel(i.container) === rel(b.id))
+          .map((i: any) => ({ id: rel(i.id), name: i.name, quantity: i.quantity ?? 1 })),
+      }))
+      const next: Inventory = {
+        limit: plan.limit,
+        home: { id: rel(home.id), name: home.name },
+        rooms,
+        containers: bins,
+        checklists: (snapshot.checklists ?? []).map((list: Inventory['checklists'][number]) => ({
+          ...list,
+          entries: (list.entries ?? []).map((e) => ({ ...e, container: rel(e.container) })),
+        })),
+      }
+      setData(next)
+      setOffline(false)
+      await cacheStorage.set(cacheKeys.garden(`bindex:${session.id}`), next)
+    } catch {
+      const cached = await cacheStorage.get<Inventory>(cacheKeys.garden(`bindex:${session.id}`))
+      setData(cached?.value ?? empty)
+      setOffline(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [isDemoMode, session, origin, request])
+  useEffect(() => {
+    void refresh().then(async () => {
+      if (!isDemoMode && session?.id && !offline) {
+        const ids = new Map<string, string>()
+        const replace = (value: any): any =>
+          typeof value === 'string'
+            ? [...ids].reduce((text, [local, server]) => text.replaceAll(local, server), value)
+            : Array.isArray(value)
+              ? value.map(replace)
+              : value && typeof value === 'object'
+                ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replace(v)]))
+                : value
+        const replay = await offlineQueue.flush(`bindex:${session.id}`, async (item) => {
+          if (item.kind === 'bindex_request') {
+            const path = replace(item.payload.path)
+            const result = await request(path, item.payload.method, replace(item.payload.body))
+            if (item.payload.localId && result?.id) ids.set(item.payload.localId, String(result.id))
+          }
+        })
+        if (replay.processed) await refresh()
+      }
+    })
+  }, [refresh, isDemoMode, session, offline, request])
+  const addRoom = useCallback(
+    async (name: string) => {
+      if (isDemoMode) {
+        setData((d) => ({ ...d, rooms: [...d.rooms, { id: `room-${Date.now()}`, name }] }))
+        return
+      }
+      const room = await mutate(`/api/mobile/v1/homes/${data.home.id}/rooms`, 'POST', { name })
+      setData((d) => ({
+        ...d,
+        rooms: [...d.rooms, { id: rel(room?.id ?? `local-${Date.now()}`), name }],
+      }))
+    },
+    [isDemoMode, mutate, data.home.id],
+  )
+  const addBin = useCallback(
+    async (input: { name: string; room: string; zoneLabel: string; items: string }) => {
+      if (
+        !data.home.id ||
+        data.containers.length >=
+          (data.limit === null ? Infinity : (data.limit ?? FREE_MAX_CONTAINERS))
+      )
+        throw new Error('Bin limit reached.')
+      const names = input.items
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+      const code = Math.random().toString(36).slice(2, 6).toUpperCase()
+      const room = data.rooms.find((r) => r.name === input.room)
+      const localId = `local-bin-${Date.now()}`
+      const local = {
+        id: localId,
+        code,
+        name: input.name,
+        room: input.room,
+        roomId: room?.id,
+        zoneLabel: input.zoneLabel,
+        colorHex: '#317863',
+        iconKey: 'package',
+        items: names.map((name, i) => ({ id: `${code}-${i}`, name, quantity: 1 })),
+      }
+      setData((d) => ({ ...d, containers: [local, ...d.containers] }))
+      if (isDemoMode) return
+      if (!room) throw new Error('Choose a room first')
+      const result = await mutate(
+        `/api/mobile/v1/homes/${data.home.id}/containers`,
+        'POST',
+        {
+          room: room.id,
+          name: input.name,
+          zoneLabel: input.zoneLabel,
+          code,
+          items: names,
+          clientId: localId,
+        },
+        localId,
+      )
+      if (result) await refresh()
+    },
+    [isDemoMode, data, mutate, refresh],
+  )
+  const addItem = useCallback(
+    async (containerId: string, name: string) => {
+      setData((d) => ({
+        ...d,
+        containers: d.containers.map((b) =>
+          b.id === containerId
+            ? { ...b, items: [...b.items, { id: `i-${Date.now()}`, name, quantity: 1 }] }
+            : b,
+        ),
+      }))
+      if (isDemoMode) return
+      await mutate(`/api/mobile/v1/containers/${containerId}/items`, 'POST', { name })
+    },
+    [isDemoMode, mutate],
+  )
+  const removeItem = useCallback(
+    async (containerId: string, itemId: string) => {
+      setData((d) => ({
+        ...d,
+        containers: d.containers.map((b) =>
+          b.id === containerId ? { ...b, items: b.items.filter((i) => i.id !== itemId) } : b,
+        ),
+      }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/items/${itemId}`, 'DELETE')
+    },
+    [isDemoMode, mutate],
+  )
+  const toggle = useCallback(
+    async (code: string) => {
+      const bin = data.containers.find((b) => b.code === code)
+      if (!bin) return
+      const list = data.checklists[0]
+      const entries = list?.entries ?? []
+      const exists = entries.find((e) => rel(e.container) === bin.id)
+      const next = [
+        ...entries.filter((e) => rel(e.container) !== bin.id),
+        { container: bin.id, checked: !exists?.checked },
+      ]
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c, i) => (i === 0 ? { ...c, entries: next } : c)),
+      }))
+      if (!isDemoMode && list?.id)
+        await mutate(`/api/mobile/v1/checklists/${list.id}`, 'PATCH', { entries: next })
+    },
+    [data, isDemoMode, mutate],
+  )
+  const renameBin = useCallback(
+    async (id: string, name: string) => {
+      if (!isDemoMode) await mutate('/api/containers/' + id, 'PATCH', { name })
+      setData((d) => ({
+        ...d,
+        containers: d.containers.map((b) => (b.id === id ? { ...b, name } : b)),
+      }))
+    },
+    [isDemoMode, mutate],
+  )
+  const value = useMemo(
+    () => ({
+      renameBin,
+      data,
+      loading,
+      offline,
+      refresh,
+      addBin,
+      addRoom,
+      toggle,
+      addItem,
+      removeItem,
+    }),
+    [renameBin, data, loading, offline, refresh, addBin, addRoom, toggle, addItem, removeItem],
+  )
+  return <Context.Provider value={value}>{children}</Context.Provider>
 }
-export const useInventory=()=>{const value=useContext(Context);if(!value)throw new Error('InventoryProvider missing');return value}
+export const useInventory = () => {
+  const value = useContext(Context)
+  if (!value) throw new Error('InventoryProvider missing')
+  return value
+}

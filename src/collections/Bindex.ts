@@ -4,7 +4,7 @@ import { generateCode } from '@/lib/bindex/codes'
 import { FREE_MAX_CONTAINERS, isPaidEntitlement } from '@/lib/bindex/pricing'
 
 const ownOrAdmin: Access = ({ req }) => {
-  if (!req.user) return false
+  if (req.user?.collection !== 'users') return false
   if (adminOnly({ req })) return true
   return { user: { equals: req.user.id } }
 }
@@ -14,10 +14,27 @@ const ownership = [
   { name: 'home', type: 'relationship', relationTo: 'homes', required: true, index: true },
 ] as const
 
-const makeCollection = (slug: string, fields: CollectionConfig['fields'], title: string): CollectionConfig => ({
+const makeCollection = (
+  slug: string,
+  fields: CollectionConfig['fields'],
+  title: string,
+): CollectionConfig => ({
   slug,
   admin: { group: 'Bindex', useAsTitle: title },
-  access: { create: ownOrAdmin, read: ownOrAdmin, update: ownOrAdmin, delete: ownOrAdmin },
+  access: {
+    create: ({ req }) => req.user?.collection === 'users',
+    read: ownOrAdmin,
+    update: ownOrAdmin,
+    delete: ownOrAdmin,
+  },
+  hooks: {
+    beforeValidate: [
+      ({ req, data, originalDoc }) => {
+        if (data && !adminOnly({ req }) && req.user) data.user = originalDoc?.user ?? req.user.id
+        return data
+      },
+    ],
+  },
   fields,
   timestamps: true,
 })
@@ -25,7 +42,20 @@ const makeCollection = (slug: string, fields: CollectionConfig['fields'], title:
 export const Homes: CollectionConfig = {
   slug: 'homes',
   admin: { group: 'Bindex', useAsTitle: 'name' },
-  access: { create: ownOrAdmin, read: ownOrAdmin, update: ownOrAdmin, delete: ownOrAdmin },
+  access: {
+    create: ({ req }) => req.user?.collection === 'users',
+    read: ownOrAdmin,
+    update: ownOrAdmin,
+    delete: ownOrAdmin,
+  },
+  hooks: {
+    beforeValidate: [
+      ({ req, data, originalDoc }) => {
+        if (data && !adminOnly({ req }) && req.user) data.user = originalDoc?.user ?? req.user.id
+        return data
+      },
+    ],
+  },
   fields: [
     { name: 'user', type: 'relationship', relationTo: 'users', required: true, index: true },
     { name: 'name', type: 'text', required: true, defaultValue: 'My Home' },
@@ -35,78 +65,152 @@ export const Homes: CollectionConfig = {
   timestamps: true,
 }
 
-export const Rooms = makeCollection('rooms', [
-  ...ownership,
-  { name: 'name', type: 'text', required: true },
-  { name: 'slug', type: 'text', index: true },
-  { name: 'icon', type: 'text' },
-  { name: 'zones', type: 'text', hasMany: true },
-  { name: 'sortOrder', type: 'number', defaultValue: 0 },
-  { name: 'clientId', type: 'text', index: true },
-  { name: 'revision', type: 'number', defaultValue: 1 },
-], 'name')
+export const Rooms = makeCollection(
+  'rooms',
+  [
+    ...ownership,
+    { name: 'name', type: 'text', required: true },
+    { name: 'slug', type: 'text', index: true },
+    { name: 'icon', type: 'text' },
+    { name: 'zones', type: 'text', hasMany: true },
+    { name: 'sortOrder', type: 'number', defaultValue: 0 },
+    { name: 'clientId', type: 'text', index: true },
+    { name: 'revision', type: 'number', defaultValue: 1 },
+  ],
+  'name',
+)
 
-const containersBase = makeCollection('containers', [
-  ...ownership,
-  { name: 'room', type: 'relationship', relationTo: 'rooms', required: true, index: true },
-  { name: 'zoneLabel', type: 'text' },
-  { name: 'code', type: 'text', required: true, index: true },
-  { name: 'name', type: 'text', required: true },
-  { name: 'colorHex', type: 'text', defaultValue: '#317863' },
-  { name: 'iconKey', type: 'text', defaultValue: 'package' },
-  { name: 'photo', type: 'upload', relationTo: 'media' },
-  { name: 'notes', type: 'textarea' },
-  { name: 'archived', type: 'checkbox', defaultValue: false },
-  { name: 'clientId', type: 'text', index: true },
-  { name: 'revision', type: 'number', defaultValue: 1 },
-], 'name')
+const containersBase = makeCollection(
+  'containers',
+  [
+    ...ownership,
+    { name: 'room', type: 'relationship', relationTo: 'rooms', required: true, index: true },
+    { name: 'zoneLabel', type: 'text' },
+    { name: 'code', type: 'text', required: true, index: true },
+    { name: 'name', type: 'text', required: true },
+    { name: 'colorHex', type: 'text', defaultValue: '#317863' },
+    { name: 'iconKey', type: 'text', defaultValue: 'package' },
+    { name: 'photo', type: 'upload', relationTo: 'media' },
+    { name: 'notes', type: 'textarea' },
+    {
+      name: 'freeSlot',
+      type: 'number',
+      admin: { hidden: true },
+      access: { create: () => false, update: () => false },
+    },
+    { name: 'archived', type: 'checkbox', defaultValue: false },
+    { name: 'clientId', type: 'text', index: true },
+    { name: 'revision', type: 'number', defaultValue: 1 },
+  ],
+  'name',
+)
 
 export const Containers: CollectionConfig = {
   ...containersBase,
   hooks: {
-    beforeChange: [async ({ data, operation, originalDoc, req, context }) => {
-      const next = data ?? {}
-      const ownerValue = next.user ?? originalDoc?.user
-      const ownerId = typeof ownerValue === 'string' ? ownerValue : ownerValue && typeof ownerValue === 'object' && 'id' in ownerValue ? String(ownerValue.id) : req.user?.id
-      if (operation === 'create' && !context.bypassFreeTierLimit && ownerId && !adminOnly({ req })) {
-        const owner = await req.payload.findByID({ collection: 'users', id: ownerId, depth: 0, overrideAccess: true, req, disableErrors: true })
-        if (!isPaidEntitlement((owner as { entitlements?: { active?: string[]; all?: string[] } } | null)?.entitlements)) {
-          const count = await req.payload.count({ collection: 'containers', where: { user: { equals: ownerId } }, overrideAccess: true, req })
-          if (count.totalDocs >= FREE_MAX_CONTAINERS) throw new APIError(`Free plan allows ${FREE_MAX_CONTAINERS} containers. Upgrade to Bindex Pro for more.`, 403)
+    ...containersBase.hooks,
+    beforeChange: [
+      async ({ data, operation, originalDoc, req, context }) => {
+        const next = data ?? {}
+        const ownerValue = next.user ?? originalDoc?.user
+        const ownerId =
+          typeof ownerValue === 'string'
+            ? ownerValue
+            : ownerValue && typeof ownerValue === 'object' && 'id' in ownerValue
+              ? String(ownerValue.id)
+              : req.user?.id
+        if (
+          operation === 'create' &&
+          !context.bypassFreeTierLimit &&
+          ownerId &&
+          !adminOnly({ req })
+        ) {
+          const owner = await req.payload.findByID({
+            collection: 'users',
+            id: ownerId,
+            depth: 0,
+            overrideAccess: true,
+            req,
+            disableErrors: true,
+          })
+          if (!isPaidEntitlement(owner?.entitlements)) {
+            const existing = await req.payload.find({
+              collection: 'containers',
+              where: { user: { equals: ownerId } },
+              depth: 0,
+              limit: FREE_MAX_CONTAINERS,
+              overrideAccess: true,
+              req,
+            })
+            if (existing.totalDocs >= FREE_MAX_CONTAINERS)
+              throw new APIError(
+                `Free plan allows ${FREE_MAX_CONTAINERS} containers. Upgrade to Bindex Pro for more.`,
+                403,
+              )
+            // A unique per-owner slot also prevents simultaneous creates exceeding the limit.
+            const used = new Set(existing.docs.map((doc) => doc.freeSlot))
+            let slot = 1
+            while (used.has(slot)) slot++
+            next.freeSlot = slot
+          }
         }
-      }
-      if (operation === 'create' && !next.code) next.code = generateCode()
-      if (typeof next.code === 'string') next.code = next.code.trim().toUpperCase().replace(/^BX-/, '')
-      if (operation === 'update') next.revision = Number(originalDoc?.revision ?? 0) + 1
-      return next
-    }],
+        if (operation === 'create' && !next.code) next.code = generateCode()
+        if (typeof next.code === 'string')
+          next.code = next.code.trim().toUpperCase().replace(/^BX-/, '')
+        if (operation === 'update') next.revision = Number(originalDoc?.revision ?? 0) + 1
+        return next
+      },
+    ],
   },
 }
 
-export const Items = makeCollection('items', [
-  ...ownership,
-  { name: 'container', type: 'relationship', relationTo: 'containers', required: true, index: true },
-  { name: 'name', type: 'text', required: true, index: true },
-  { name: 'quantity', type: 'number', min: 1, defaultValue: 1 },
-  { name: 'category', type: 'text' },
-  { name: 'photo', type: 'upload', relationTo: 'media' },
-  { name: 'notes', type: 'textarea' },
-  { name: 'clientId', type: 'text', index: true },
-  { name: 'revision', type: 'number', defaultValue: 1 },
-], 'name')
+export const Items = makeCollection(
+  'items',
+  [
+    ...ownership,
+    {
+      name: 'container',
+      type: 'relationship',
+      relationTo: 'containers',
+      required: true,
+      index: true,
+    },
+    { name: 'name', type: 'text', required: true, index: true },
+    { name: 'quantity', type: 'number', min: 1, defaultValue: 1 },
+    { name: 'category', type: 'text' },
+    { name: 'photo', type: 'upload', relationTo: 'media' },
+    { name: 'notes', type: 'textarea' },
+    { name: 'clientId', type: 'text', index: true },
+    { name: 'revision', type: 'number', defaultValue: 1 },
+  ],
+  'name',
+)
 
-export const Checklists = makeCollection('checklists', [
-  ...ownership,
-  { name: 'title', type: 'text', required: true },
-  { name: 'kind', type: 'select', options: ['moving', 'trip', 'seasonal', 'audit', 'custom'], defaultValue: 'moving' },
-  { name: 'entries', type: 'array', fields: [
-    { name: 'container', type: 'relationship', relationTo: 'containers', required: true },
-    { name: 'checked', type: 'checkbox', defaultValue: false },
-    { name: 'checkedAt', type: 'date' },
-    { name: 'note', type: 'text' },
-  ] },
-  { name: 'clientId', type: 'text', index: true },
-  { name: 'revision', type: 'number', defaultValue: 1 },
-], 'title')
+export const Checklists = makeCollection(
+  'checklists',
+  [
+    ...ownership,
+    { name: 'title', type: 'text', required: true },
+    {
+      name: 'kind',
+      type: 'select',
+      options: ['moving', 'trip', 'seasonal', 'audit', 'custom'],
+      defaultValue: 'moving',
+    },
+    {
+      name: 'entries',
+      type: 'array',
+      fields: [
+        { name: 'container', type: 'relationship', relationTo: 'containers', required: true },
+        { name: 'checked', type: 'checkbox', defaultValue: false },
+        { name: 'checkedAt', type: 'date' },
+        { name: 'note', type: 'text' },
+      ],
+    },
+    { name: 'clientId', type: 'text', index: true },
+    { name: 'revision', type: 'number', defaultValue: 1 },
+  ],
+  'title',
+)
 
 export const bindexCollections = [Homes, Rooms, Containers, Items, Checklists]

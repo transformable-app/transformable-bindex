@@ -11,12 +11,12 @@ import {
   View,
 } from 'react-native'
 import { router } from 'expo-router'
-import { ArrowRight, KeyRound, Server, Sprout } from 'lucide-react-native'
+import { ArrowRight, KeyRound, Server, Package } from 'lucide-react-native'
 import { useSession } from '@/auth/AuthProvider'
 import { useServer } from '@/config/ServerProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { fonts } from '@/theme/tokens'
-import { TrellisMark } from '@/components/TrellisMark'
+import { Boxes } from 'lucide-react-native'
 
 export default function SignInScreen() {
   const { colors } = useTheme()
@@ -63,21 +63,21 @@ export default function SignInScreen() {
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.brandRow}>
-            <TrellisMark size={38} color={colors.ink} />
+            <Boxes size={38} color={colors.ink} />
             <Text style={[styles.brandName, { color: colors.ink, fontFamily: fonts.display }]}>
-              Trellis
+              Bindex
             </Text>
           </View>
 
           <Text style={[styles.kicker, { color: colors.dim, fontFamily: fonts.body }]}>
-            GOOD MORNING, GARDEN
+            HOME INVENTORY
           </Text>
           <Text style={[styles.title, { color: colors.ink, fontFamily: fonts.display }]}>
-            Your planting calendar, with you.
+            Find what you packed.
           </Text>
           <Text style={[styles.subtitle, { color: colors.dim, fontFamily: fonts.body }]}>
-            Sign in with your Trellis account to sync beds, calendars, and seeds—or explore the
-            Portland Zone 8b kitchen garden in demo mode.
+            Sign in to sync your inventory across devices. New accounts start with six bins you can
+            rename and fill.
           </Text>
 
           {server.origin && (
@@ -185,9 +185,9 @@ export default function SignInScreen() {
                 { backgroundColor: colors.hero, borderColor: colors.ink },
               ]}
             >
-              <Sprout size={16} color="#16392b" />
+              <Package size={16} color="#16392b" />
               <Text style={[styles.secondaryBtnText, { color: '#16392b', fontFamily: fonts.body }]}>
-                Explore demo garden
+                Explore sample bins
               </Text>
             </TouchableOpacity>
 
@@ -200,7 +200,9 @@ export default function SignInScreen() {
               ]}
             >
               <KeyRound size={16} color={colors.ink} />
-              <Text style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}>
+              <Text
+                style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}
+              >
                 Forgot password
               </Text>
             </TouchableOpacity>
@@ -214,7 +216,9 @@ export default function SignInScreen() {
               ]}
             >
               <Server size={16} color={colors.ink} />
-              <Text style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}>
+              <Text
+                style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}
+              >
                 Change server
               </Text>
             </TouchableOpacity>
@@ -237,7 +241,13 @@ const styles = StyleSheet.create({
   serverPill: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   serverText: { fontSize: 12 },
   form: { gap: 12, marginTop: 4 },
-  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+  },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',

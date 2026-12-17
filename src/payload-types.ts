@@ -5850,6 +5850,7 @@ export interface Container {
   iconKey?: string | null;
   photo?: (string | null) | Media;
   notes?: string | null;
+  freeSlot?: number | null;
   archived?: boolean | null;
   clientId?: string | null;
   revision?: number | null;
@@ -7080,6 +7081,7 @@ export interface ContainersSelect<T extends boolean = true> {
   iconKey?: T;
   photo?: T;
   notes?: T;
+  freeSlot?: T;
   archived?: T;
   clientId?: T;
   revision?: T;

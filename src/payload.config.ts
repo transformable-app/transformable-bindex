@@ -53,6 +53,16 @@ import { tasks } from './jobs'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+// Next sets PORT after picking an available dev port. Payload checks the Origin
+// of cookie-authenticated POSTs even when the browser is on the same site.
+const devPort = process.env.PORT
+const devOrigins =
+  process.env.NODE_ENV === 'development' &&
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(getRuntimePublicSiteURL()) &&
+  devPort && /^\d+$/.test(devPort)
+    ? [`http://localhost:${devPort}`, `http://127.0.0.1:${devPort}`]
+    : []
+
 const smtpPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587
 const smtpSecure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : smtpPort === 465
 const smtpTransportOptions = {
@@ -93,6 +103,7 @@ export default buildConfig({
     }
   },
   serverURL: getRuntimePublicSiteURL(),
+  csrf: devOrigins,
   admin: {
     avatar: {
       Component: '@/components/AdminAvatar',
@@ -167,6 +178,9 @@ export default buildConfig({
       await mongo.collection('homes').createIndex({ user: 1 })
       await mongo.collection('rooms').createIndex({ home: 1, sortOrder: 1 })
       await mongo.collection('rooms').createIndex({ home: 1, name: 1 })
+      await mongo.collection('containers').createIndex({ user: 1, freeSlot: 1 }, {
+        unique: true, partialFilterExpression: { freeSlot: { $type: 'number' } },
+      })
       await mongo.collection('containers').createIndex({ home: 1, code: 1 }, { unique: true })
       await mongo.collection('containers').createIndex({ home: 1, room: 1 })
       await mongo.collection('containers').createIndex({ user: 1, clientId: 1 }, { sparse: true })

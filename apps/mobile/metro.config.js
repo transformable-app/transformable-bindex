@@ -8,6 +8,7 @@ const config = getDefaultConfig(projectRoot)
 
 config.watchFolders = [
   path.resolve(monorepoRoot, 'src/lib/trellis'),
+  path.resolve(monorepoRoot, 'src/lib/bindex'),
   path.resolve(monorepoRoot, 'packages'),
 ]
 

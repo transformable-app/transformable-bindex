@@ -21,7 +21,10 @@ await sharp({
   .toFile(path.join(assetsDir, 'icon.png'))
 
 await sharp(mark).resize(1024, 1024).png().toFile(path.join(assetsDir, 'splash-icon.png'))
-await sharp(mark).resize(48, 48).png().toFile(path.join(assetsDir, 'favicon.png'))
+await sharp(path.resolve(assetsDir, '../../../public/favicon.svg'), { density: 576 })
+  .resize(48, 48)
+  .png()
+  .toFile(path.join(assetsDir, 'favicon.png'))
 await sharp(adaptiveMark)
   .resize(1024, 1024)
   .png()
