@@ -1,60 +1,41 @@
-# Trellis
+# Bindex
 
-Trellis is a garden planner and planting calendar app with a Next.js web planner and SEO plant library, a Payload CMS backend, and an Expo / React Native mobile app.
+Bindex is a home inventory app for organizing items by home, room, and container. It is built with Next.js and Payload CMS. The current web experience is available at `/`; the project also contains a mobile app workspace.
 
-## Features
+## Implemented in this checkout
 
-- **Morning Web Planner (`/`)** — Warm morning planner workspace synced live with an interactive mobile preview (`Today`, `Calendar`, `Beds`, `Journal`, `Seeds`) inspired by `workshop/trellis/01-morning.html`.
-- **Plant Reference & SEO (`/plants`, `/plants/[slug]`, `/zones/[zone]/what-to-plant`)** — Growing guides, frost-date planting windows, spacing specs, companion planting links, and USDA hardiness zone hubs.
-- **Payload CMS Backend (`/admin`)** — Manage `plants`, `plant-families`, `zones`, `task-templates`, `gardens`, `beds`, `plantings`, `journal-entries`, `seed-inventory`, and `reminders`.
-- **Mobile App (`apps/mobile`)** — Expo Router React Native app with onboarding wizard (location & USDA zone detection), planting calendar, visual bed layout editor, garden journal with offline queue, seed inventory, and RevenueCat-backed paywall (`Free for 5 plants · $2.99/mo · $24.99/yr · $59.99 lifetime`).
+- **Home inventory workspace** — Browse rooms and containers, search and filter inventory, view container contents, and manage items and checklists.
+- **Container labels and codes** — Generate unique container codes, print labels, and look up a container by its code.
+- **Accounts and inventory data** — Payload collections cover homes, rooms, containers, items, and checklists, with user-scoped access.
+- **Starter inventory** — A starter flow can create demo inventory for a signed-in user. Inventory export is available as JSON.
+- **Free plan limits** — Server-side rules limit free accounts to a configured number of containers; paid entitlement checks are present in the backend.
+
+## Planned or incomplete
+
+The mobile workspace and subscription purchase flow should be treated as in progress unless configured and verified for your environment. A UI prototype or backend entitlement hook does not by itself mean that a production payment flow or mobile release is available.
 
 ## Local setup
 
-Use the Node.js and pnpm versions supported by [package.json](package.json).
+Use the Node.js and pnpm versions specified in [package.json](package.json).
 
-```bash
+```sh
 cp .env.example .env
 pnpm install --frozen-lockfile
 ```
 
-Set these values in `.env`:
+Configure the required database and Payload values in `.env` (see `.env.example`), including `DATABASE_URL` and `PAYLOAD_SECRET`. Set `SERVER_URL` to the public origin used by the app. Then start the development server:
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | MongoDB connection, for example `mongodb://127.0.0.1:27017/trellis_local`. |
-| `PAYLOAD_SECRET` | Strong secret for Payload authentication. |
-| `SERVER_URL` | Public server origin, such as `http://localhost:3000`. |
-| `CRON_SECRET` | Secret for authenticated job requests. |
-| `PREVIEW_SECRET` | Secret for draft preview requests. |
-
-```bash
+```sh
 pnpm dev
 ```
 
-Open `http://localhost:3000/admin` to create the first Admin account and click **Seed Trellis plant catalog** on the dashboard (or run `pnpm seed:trellis`). Open `http://localhost:3000` for the Trellis Morning web planner.
+Open `http://localhost:3000` for Bindex and `http://localhost:3000/admin` to create or manage Payload users and data. The database must be reachable before starting the app.
 
-The seed adds missing records to **Plants**, **Plant Families**, **Zones**, and **Task Templates** under **Trellis Catalog** in admin. Existing entries and companion edits are preserved on reruns. To refresh unreviewed seeded records after catalog updates, run `pnpm seed:trellis sync`. To also create the optional demo garden, run `pnpm seed:trellis demo`.
+## Mobile workspace
 
-## Mobile app
+The repository includes `apps/mobile`. Its setup and completeness depend on the current app configuration; inspect that workspace's package scripts and Expo configuration before building or shipping it.
 
-```bash
-cd apps/mobile
-pnpm install --frozen-lockfile
-pnpm generate:icons
-pnpm start
-```
-
-## API & Subscriptions
-
-The mobile & web API lives under `/api/mobile/v1` and `/api/trellis/*`:
-
-- `POST /api/mobile/v1/zone-lookup` / `POST /api/trellis/zone-lookup` — Location/coordinates to USDA zone and frost dates.
-- `POST /api/mobile/v1/plantings/generate-calendar` — Frost-window planting calendar calculation.
-- `POST /api/trellis/revenuecat/webhook` — Mirrors RevenueCat subscription entitlements onto `users.entitlements` (`free` | `pro` | `lifetime`).
-- Free-tier enforcement (`FREE_MAX_DISTINCT_PLANTS = 5`, `FREE_MAX_GARDENS = 1`) is enforced server-side in Payload `beforeChange` hooks on `gardens` and `plantings`.
-
-## Development
+## Development commands
 
 | Command | Purpose |
 | --- | --- |
