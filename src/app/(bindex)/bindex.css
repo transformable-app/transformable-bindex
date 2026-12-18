@@ -29,7 +29,7 @@ html[data-theme='dark'] .bindex-page {
   box-sizing: border-box;
 }
 
-.bindex-header,
+.bindex-landing-header,
 .bindex-main,
 .bindex-section,
 .bindex-footer {
@@ -37,8 +37,8 @@ html[data-theme='dark'] .bindex-page {
   margin: auto;
 }
 
-.bindex-header,
-.bindex-nav,
+.bindex-landing-header,
+.bindex-landing-nav,
 .bindex-row {
   display: flex;
   align-items: center;
@@ -46,17 +46,17 @@ html[data-theme='dark'] .bindex-page {
   gap: 18px;
 }
 
-.bindex-header {
+.bindex-landing-header {
   height: 88px;
   border-bottom: 1px solid var(--rule);
 }
 
-.bindex-nav {
+.bindex-landing-nav {
   gap: 28px;
   font-size: 15px;
 }
 
-.bindex-nav a:hover {
+.bindex-landing-nav a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -111,7 +111,7 @@ html[data-theme='dark'] .bindex-btn {
   cursor: pointer;
 }
 
-.bindex-header .bindex-btn {
+.bindex-landing-header .bindex-btn {
   padding: 11px 19px;
   font-size: 14px;
 }
@@ -459,10 +459,10 @@ html[data-theme='dark'] .bindex-tab[data-state='active'] {
     grid-template-columns: 1fr;
     gap: 22px;
   }
-  .bindex-nav {
+  .bindex-landing-nav {
     display: none;
   }
-  .bindex-header {
+  .bindex-landing-header {
     height: 72px;
   }
   .bindex-main {
