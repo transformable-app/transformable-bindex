@@ -68,18 +68,7 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    'plant-families': PlantFamily;
-    plants: Plant;
-    zones: Zone;
-    'task-templates': TaskTemplate;
-    gardens: Garden;
-    beds: Bed;
-    plantings: Planting;
-    'journal-entries': JournalEntry;
-    'seed-inventory': SeedInventory;
-    reminders: Reminder;
-    'plant-reports': PlantReport;
-    'trellis-cache': TrellisCache;
+    'bindex-cache': BindexCache;
     homes: Home;
     rooms: Room;
     containers: Container;
@@ -122,18 +111,7 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    'plant-families': PlantFamiliesSelect<false> | PlantFamiliesSelect<true>;
-    plants: PlantsSelect<false> | PlantsSelect<true>;
-    zones: ZonesSelect<false> | ZonesSelect<true>;
-    'task-templates': TaskTemplatesSelect<false> | TaskTemplatesSelect<true>;
-    gardens: GardensSelect<false> | GardensSelect<true>;
-    beds: BedsSelect<false> | BedsSelect<true>;
-    plantings: PlantingsSelect<false> | PlantingsSelect<true>;
-    'journal-entries': JournalEntriesSelect<false> | JournalEntriesSelect<true>;
-    'seed-inventory': SeedInventorySelect<false> | SeedInventorySelect<true>;
-    reminders: RemindersSelect<false> | RemindersSelect<true>;
-    'plant-reports': PlantReportsSelect<false> | PlantReportsSelect<true>;
-    'trellis-cache': TrellisCacheSelect<false> | TrellisCacheSelect<true>;
+    'bindex-cache': BindexCacheSelect<false> | BindexCacheSelect<true>;
     homes: HomesSelect<false> | HomesSelect<true>;
     rooms: RoomsSelect<false> | RoomsSelect<true>;
     containers: ContainersSelect<false> | ContainersSelect<true>;
@@ -211,8 +189,6 @@ export interface Config {
       generateNarrationAudio: TaskGenerateNarrationAudio;
       assembleNarrationAudio: TaskAssembleNarrationAudio;
       renderNarratedVideo: TaskRenderNarratedVideo;
-      ingestTrellisPlants: TaskIngestTrellisPlants;
-      reviewTrellisPlants: TaskReviewTrellisPlants;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -260,112 +236,35 @@ export interface PayloadMcpApiKeyAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plant-families".
+ * via the `definition` "bindex-cache".
  */
-export interface PlantFamily {
+export interface BindexCache {
   id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  defaultCompanions?: (string | PlantFamily)[] | null;
-  defaultAvoid?: (string | PlantFamily)[] | null;
+  cacheKey: string;
+  kind: 'job';
+  payload:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  expiresAt: string;
   updatedAt: string;
   createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plants".
+ * via the `definition` "homes".
  */
-export interface Plant {
+export interface Home {
   id: string;
-  source?: ('seed' | 'ai' | 'manual') | null;
-  aiEnrichedAt?: string | null;
-  aiModel?: string | null;
-  adminReviewStatus?: ('unreviewed' | 'approved' | 'needs-changes') | null;
-  adminReviewedBy?: (string | null) | User;
-  adminReviewedAt?: string | null;
-  adminReviewNotes?: string | null;
-  aiReviewCount?: number | null;
-  aiLastReviewedAt?: string | null;
-  aiReviews?:
-    | {
-        reviewNumber?: number | null;
-        reviewedAt?: string | null;
-        model?: (string | null) | AiModel;
-        modelLabel?: string | null;
-        verdict?: ('looks-accurate' | 'updated' | 'needs-attention') | null;
-        confidence?: ('high' | 'medium' | 'low') | null;
-        opinion?: string | null;
-        notesForNextReview?: string | null;
-        appliedFields?: string[] | null;
-        changesSummary?: string | null;
-        id?: string | null;
-      }[]
-    | null;
+  user: string | User;
   name: string;
-  slug: string;
-  botanicalName?: string | null;
-  icon?: string | null;
-  family?: (string | null) | PlantFamily;
-  type: 'vegetable' | 'herb' | 'flower' | 'fruit' | 'tree' | 'shrub';
-  sunlight: 'full-sun' | 'partial' | 'shade';
-  sunHoursText?: string | null;
-  sunHoursRequired?: number | null;
-  spacingIn: number;
-  rowSpacingIn?: number | null;
-  depthIn?: number | null;
-  daysToMaturityMin: number;
-  daysToMaturityMax: number;
-  plantingMethod: 'direct-sow' | 'transplant' | 'indoor-start';
-  startIndoorsWeeksBeforeFrost?: number | null;
-  directSowWeeksAfterFrost?: number | null;
-  directSowWeeksBeforeFrost?: number | null;
-  daysToHarvestWindow?: {
-    minDays?: number | null;
-    maxDays?: number | null;
-    notes?: string | null;
-  };
-  companionPlants?: (string | Plant)[] | null;
-  avoidCompanions?: (string | Plant)[] | null;
-  pests?:
-    | {
-        name: string;
-        prevention?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  commonProblems?:
-    | {
-        symptom: string;
-        remedy?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  zonesMin?: number | null;
-  zonesMax?: number | null;
-  heatZones?: string | null;
-  coldHardiness?: string | null;
-  waterNeeds?: ('low' | 'medium' | 'high') | null;
-  wateringIntervalDays?: number | null;
-  soilPHMin?: number | null;
-  soilPHMax?: number | null;
-  soilNotes?: string | null;
-  yieldPerPlantLb?: number | null;
-  storageLife?: string | null;
-  preservingIdeas?:
-    | {
-        idea: string;
-        id?: string | null;
-      }[]
-    | null;
-  images?: (string | Media)[] | null;
-  summary?: string | null;
-  careTip?: string | null;
-  seo?: {
-    title?: string | null;
-    description?: string | null;
-  };
-  status: 'draft' | 'published';
+  codePrefix: string;
+  revision?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -386,30 +285,6 @@ export interface User {
     expiresAt?: string | null;
     source?: ('revenuecat' | 'stripe' | 'manual') | null;
   };
-  /**
-   * City or region label shown in Trellis (e.g. Portland, OR).
-   */
-  locationLabel?: string | null;
-  homeLat?: number | null;
-  homeLng?: number | null;
-  /**
-   * USDA zone (e.g. 8b).
-   */
-  zone?: string | null;
-  lastFrostDate?: string | null;
-  firstFrostDate?: string | null;
-  units?: ('imperial' | 'metric') | null;
-  onboardingCompleted?: boolean | null;
-  spaceProfile?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  goals?: ('eat-more' | 'flowers' | 'kids-education' | 'pollinators' | 'herbs')[] | null;
   /**
    * Select reports this user receives by email after a scan completes.
    */
@@ -5521,303 +5396,6 @@ export interface BusinessMapBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ai-models".
- */
-export interface AiModel {
-  id: string;
-  name: string;
-  provider: 'openai-compatible' | 'gemini';
-  /**
-   * OpenAI-compatible base URL ending in /v1, or Gemini API base URL ending in /v1beta.
-   */
-  baseURL: string;
-  modelID: string;
-  /**
-   * Optional API path override. Leave blank to use the standard endpoint for the selected capability.
-   */
-  endpointPath?: string | null;
-  /**
-   * Enter a key to replace the stored key. It is encrypted before storage and will be blank when you reopen this record.
-   */
-  apiKey?: string | null;
-  apiKeyEncrypted?: string | null;
-  /**
-   * Optional server environment variable for this model. Used when no stored API key is present.
-   */
-  apiKeyEnvVar?: string | null;
-  /**
-   * Clear the stored key and use the configured API key environment variable instead.
-   */
-  clearApiKey?: boolean | null;
-  supportsText?: boolean | null;
-  supportsVision?: boolean | null;
-  supportsSpeech?: boolean | null;
-  supportsStructuredOutput?: boolean | null;
-  /**
-   * Allow background catalog jobs to use Google Search grounding.
-   */
-  supportsSearchGrounding?: boolean | null;
-  supportsSpeechInstructions?: boolean | null;
-  /**
-   * Optional supported voices. Leave empty to allow any voice ID.
-   */
-  supportedVoices?: string[] | null;
-  supportedAudioFormats?: ('wav' | 'mp3' | 'opus' | 'aac' | 'flac')[] | null;
-  enabled?: boolean | null;
-  isDefault?: boolean | null;
-  defaultVoice?: string | null;
-  defaultSpeechInstructions?: string | null;
-  defaultPrompt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "zones".
- */
-export interface Zone {
-  id: string;
-  zoneId: string;
-  slug: string;
-  name: string;
-  minTempF?: number | null;
-  maxTempF?: number | null;
-  avgLastFrostMonthDay: string;
-  avgFirstFrostMonthDay: string;
-  hardinessNotes?: string | null;
-  bounds?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "task-templates".
- */
-export interface TaskTemplate {
-  id: string;
-  title: string;
-  description?: string | null;
-  plantType?: ('all' | 'vegetable' | 'herb' | 'flower' | 'fruit') | null;
-  zoneBand?: string | null;
-  month: number;
-  taskKind?: ('seed-start' | 'sow' | 'transplant' | 'water' | 'fertilize' | 'harvest' | 'prune' | 'task') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gardens".
- */
-export interface Garden {
-  id: string;
-  user: string | User;
-  name: string;
-  locationLabel?: string | null;
-  lat?: number | null;
-  lng?: number | null;
-  zone?: string | null;
-  lastFrostDate?: string | null;
-  firstFrostDate?: string | null;
-  sunExposureNotes?: string | null;
-  spaceProfile?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "beds".
- */
-export interface Bed {
-  id: string;
-  user: string | User;
-  garden: string | Garden;
-  name: string;
-  shape: 'rect' | 'circle' | 'polygon';
-  widthFt?: number | null;
-  lengthFt?: number | null;
-  cols?: number | null;
-  rows?: number | null;
-  polygonPoints?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  soilAmendment?: string | null;
-  sunHoursActual?: number | null;
-  raisedHeightIn?: number | null;
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plantings".
- */
-export interface Planting {
-  id: string;
-  user: string | User;
-  garden: string | Garden;
-  bed: string | Bed;
-  plant: string | Plant;
-  varietyName?: string | null;
-  quantity: number;
-  gridIndex?: number | null;
-  rowOrBlockPosition?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  plantedDate?: string | null;
-  expectedHarvestStart?: string | null;
-  expectedHarvestEnd?: string | null;
-  status: 'planned' | 'active' | 'harvested' | 'failed';
-  successionGroup?: string | null;
-  notes?: string | null;
-  clientId?: string | null;
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "journal-entries".
- */
-export interface JournalEntry {
-  id: string;
-  user: string | User;
-  garden: string | Garden;
-  planting?: (string | null) | Planting;
-  entryDate: string;
-  note: string;
-  photos?: (string | Media)[] | null;
-  weatherSnapshot?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  clientId?: string | null;
-  lastModifiedAt?: string | null;
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "seed-inventory".
- */
-export interface SeedInventory {
-  id: string;
-  user: string | User;
-  plant?: (string | null) | Plant;
-  cropName: string;
-  varietyName?: string | null;
-  packetQty: number;
-  openedOn?: string | null;
-  storedIn?: string | null;
-  viabilityYears?: number | null;
-  lotNumber?: string | null;
-  clientId?: string | null;
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reminders".
- */
-export interface Reminder {
-  id: string;
-  user: string | User;
-  garden?: (string | null) | Garden;
-  planting?: (string | null) | Planting;
-  type: 'seed-start' | 'sow' | 'harvest' | 'water' | 'task';
-  title: string;
-  dueDate: string;
-  completedAt?: string | null;
-  snoozedUntil?: string | null;
-  source: 'auto' | 'manual';
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plant-reports".
- */
-export interface PlantReport {
-  id: string;
-  plant: string | Plant;
-  user?: (string | null) | User;
-  message: string;
-  status?: ('open' | 'reviewed' | 'resolved') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "trellis-cache".
- */
-export interface TrellisCache {
-  id: string;
-  cacheKey: string;
-  kind: 'zone' | 'weather' | 'calendar' | 'job' | 'ai';
-  payload:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  expiresAt: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "homes".
- */
-export interface Home {
-  id: string;
-  user: string | User;
-  name: string;
-  codePrefix: string;
-  revision?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "rooms".
  */
 export interface Room {
@@ -6120,6 +5698,58 @@ export interface FrameAnalysis {
   baseURLSnapshot?: string | null;
   completedAt?: string | null;
   error?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-models".
+ */
+export interface AiModel {
+  id: string;
+  name: string;
+  provider: 'openai-compatible' | 'gemini';
+  /**
+   * OpenAI-compatible base URL ending in /v1, or Gemini API base URL ending in /v1beta.
+   */
+  baseURL: string;
+  modelID: string;
+  /**
+   * Optional API path override. Leave blank to use the standard endpoint for the selected capability.
+   */
+  endpointPath?: string | null;
+  /**
+   * Enter a key to replace the stored key. It is encrypted before storage and will be blank when you reopen this record.
+   */
+  apiKey?: string | null;
+  apiKeyEncrypted?: string | null;
+  /**
+   * Optional server environment variable for this model. Used when no stored API key is present.
+   */
+  apiKeyEnvVar?: string | null;
+  /**
+   * Clear the stored key and use the configured API key environment variable instead.
+   */
+  clearApiKey?: boolean | null;
+  supportsText?: boolean | null;
+  supportsVision?: boolean | null;
+  supportsSpeech?: boolean | null;
+  supportsStructuredOutput?: boolean | null;
+  /**
+   * Allow background catalog jobs to use Google Search grounding.
+   */
+  supportsSearchGrounding?: boolean | null;
+  supportsSpeechInstructions?: boolean | null;
+  /**
+   * Optional supported voices. Leave empty to allow any voice ID.
+   */
+  supportedVoices?: string[] | null;
+  supportedAudioFormats?: ('wav' | 'mp3' | 'opus' | 'aac' | 'flac')[] | null;
+  enabled?: boolean | null;
+  isDefault?: boolean | null;
+  defaultVoice?: string | null;
+  defaultSpeechInstructions?: string | null;
+  defaultPrompt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -6456,8 +6086,6 @@ export interface PayloadJob {
           | 'generateNarrationAudio'
           | 'assembleNarrationAudio'
           | 'renderNarratedVideo'
-          | 'ingestTrellisPlants'
-          | 'reviewTrellisPlants'
           | 'schedulePublish';
         taskID: string;
         input?:
@@ -6503,8 +6131,6 @@ export interface PayloadJob {
         | 'generateNarrationAudio'
         | 'assembleNarrationAudio'
         | 'renderNarratedVideo'
-        | 'ingestTrellisPlants'
-        | 'reviewTrellisPlants'
         | 'schedulePublish'
       )
     | null;
@@ -6531,52 +6157,8 @@ export interface PayloadLockedDocument {
   id: string;
   document?:
     | ({
-        relationTo: 'plant-families';
-        value: string | PlantFamily;
-      } | null)
-    | ({
-        relationTo: 'plants';
-        value: string | Plant;
-      } | null)
-    | ({
-        relationTo: 'zones';
-        value: string | Zone;
-      } | null)
-    | ({
-        relationTo: 'task-templates';
-        value: string | TaskTemplate;
-      } | null)
-    | ({
-        relationTo: 'gardens';
-        value: string | Garden;
-      } | null)
-    | ({
-        relationTo: 'beds';
-        value: string | Bed;
-      } | null)
-    | ({
-        relationTo: 'plantings';
-        value: string | Planting;
-      } | null)
-    | ({
-        relationTo: 'journal-entries';
-        value: string | JournalEntry;
-      } | null)
-    | ({
-        relationTo: 'seed-inventory';
-        value: string | SeedInventory;
-      } | null)
-    | ({
-        relationTo: 'reminders';
-        value: string | Reminder;
-      } | null)
-    | ({
-        relationTo: 'plant-reports';
-        value: string | PlantReport;
-      } | null)
-    | ({
-        relationTo: 'trellis-cache';
-        value: string | TrellisCache;
+        relationTo: 'bindex-cache';
+        value: string | BindexCache;
       } | null)
     | ({
         relationTo: 'homes';
@@ -6752,284 +6334,9 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plant-families_select".
+ * via the `definition` "bindex-cache_select".
  */
-export interface PlantFamiliesSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  description?: T;
-  defaultCompanions?: T;
-  defaultAvoid?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plants_select".
- */
-export interface PlantsSelect<T extends boolean = true> {
-  source?: T;
-  aiEnrichedAt?: T;
-  aiModel?: T;
-  adminReviewStatus?: T;
-  adminReviewedBy?: T;
-  adminReviewedAt?: T;
-  adminReviewNotes?: T;
-  aiReviewCount?: T;
-  aiLastReviewedAt?: T;
-  aiReviews?:
-    | T
-    | {
-        reviewNumber?: T;
-        reviewedAt?: T;
-        model?: T;
-        modelLabel?: T;
-        verdict?: T;
-        confidence?: T;
-        opinion?: T;
-        notesForNextReview?: T;
-        appliedFields?: T;
-        changesSummary?: T;
-        id?: T;
-      };
-  name?: T;
-  slug?: T;
-  botanicalName?: T;
-  icon?: T;
-  family?: T;
-  type?: T;
-  sunlight?: T;
-  sunHoursText?: T;
-  sunHoursRequired?: T;
-  spacingIn?: T;
-  rowSpacingIn?: T;
-  depthIn?: T;
-  daysToMaturityMin?: T;
-  daysToMaturityMax?: T;
-  plantingMethod?: T;
-  startIndoorsWeeksBeforeFrost?: T;
-  directSowWeeksAfterFrost?: T;
-  directSowWeeksBeforeFrost?: T;
-  daysToHarvestWindow?:
-    | T
-    | {
-        minDays?: T;
-        maxDays?: T;
-        notes?: T;
-      };
-  companionPlants?: T;
-  avoidCompanions?: T;
-  pests?:
-    | T
-    | {
-        name?: T;
-        prevention?: T;
-        id?: T;
-      };
-  commonProblems?:
-    | T
-    | {
-        symptom?: T;
-        remedy?: T;
-        id?: T;
-      };
-  zonesMin?: T;
-  zonesMax?: T;
-  heatZones?: T;
-  coldHardiness?: T;
-  waterNeeds?: T;
-  wateringIntervalDays?: T;
-  soilPHMin?: T;
-  soilPHMax?: T;
-  soilNotes?: T;
-  yieldPerPlantLb?: T;
-  storageLife?: T;
-  preservingIdeas?:
-    | T
-    | {
-        idea?: T;
-        id?: T;
-      };
-  images?: T;
-  summary?: T;
-  careTip?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-      };
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "zones_select".
- */
-export interface ZonesSelect<T extends boolean = true> {
-  zoneId?: T;
-  slug?: T;
-  name?: T;
-  minTempF?: T;
-  maxTempF?: T;
-  avgLastFrostMonthDay?: T;
-  avgFirstFrostMonthDay?: T;
-  hardinessNotes?: T;
-  bounds?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "task-templates_select".
- */
-export interface TaskTemplatesSelect<T extends boolean = true> {
-  title?: T;
-  description?: T;
-  plantType?: T;
-  zoneBand?: T;
-  month?: T;
-  taskKind?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gardens_select".
- */
-export interface GardensSelect<T extends boolean = true> {
-  user?: T;
-  name?: T;
-  locationLabel?: T;
-  lat?: T;
-  lng?: T;
-  zone?: T;
-  lastFrostDate?: T;
-  firstFrostDate?: T;
-  sunExposureNotes?: T;
-  spaceProfile?: T;
-  revision?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "beds_select".
- */
-export interface BedsSelect<T extends boolean = true> {
-  user?: T;
-  garden?: T;
-  name?: T;
-  shape?: T;
-  widthFt?: T;
-  lengthFt?: T;
-  cols?: T;
-  rows?: T;
-  polygonPoints?: T;
-  soilAmendment?: T;
-  sunHoursActual?: T;
-  raisedHeightIn?: T;
-  revision?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plantings_select".
- */
-export interface PlantingsSelect<T extends boolean = true> {
-  user?: T;
-  garden?: T;
-  bed?: T;
-  plant?: T;
-  varietyName?: T;
-  quantity?: T;
-  gridIndex?: T;
-  rowOrBlockPosition?: T;
-  plantedDate?: T;
-  expectedHarvestStart?: T;
-  expectedHarvestEnd?: T;
-  status?: T;
-  successionGroup?: T;
-  notes?: T;
-  clientId?: T;
-  revision?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "journal-entries_select".
- */
-export interface JournalEntriesSelect<T extends boolean = true> {
-  user?: T;
-  garden?: T;
-  planting?: T;
-  entryDate?: T;
-  note?: T;
-  photos?: T;
-  weatherSnapshot?: T;
-  clientId?: T;
-  lastModifiedAt?: T;
-  revision?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "seed-inventory_select".
- */
-export interface SeedInventorySelect<T extends boolean = true> {
-  user?: T;
-  plant?: T;
-  cropName?: T;
-  varietyName?: T;
-  packetQty?: T;
-  openedOn?: T;
-  storedIn?: T;
-  viabilityYears?: T;
-  lotNumber?: T;
-  clientId?: T;
-  revision?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reminders_select".
- */
-export interface RemindersSelect<T extends boolean = true> {
-  user?: T;
-  garden?: T;
-  planting?: T;
-  type?: T;
-  title?: T;
-  dueDate?: T;
-  completedAt?: T;
-  snoozedUntil?: T;
-  source?: T;
-  revision?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plant-reports_select".
- */
-export interface PlantReportsSelect<T extends boolean = true> {
-  plant?: T;
-  user?: T;
-  message?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "trellis-cache_select".
- */
-export interface TrellisCacheSelect<T extends boolean = true> {
+export interface BindexCacheSelect<T extends boolean = true> {
   cacheKey?: T;
   kind?: T;
   payload?: T;
@@ -9381,16 +8688,6 @@ export interface UsersSelect<T extends boolean = true> {
         expiresAt?: T;
         source?: T;
       };
-  locationLabel?: T;
-  homeLat?: T;
-  homeLng?: T;
-  zone?: T;
-  lastFrostDate?: T;
-  firstFrostDate?: T;
-  units?: T;
-  onboardingCompleted?: T;
-  spaceProfile?: T;
-  goals?: T;
   seoReportSubscriptions?:
     | T
     | {
@@ -11625,42 +10922,6 @@ export interface TaskAssembleNarrationAudio {
 export interface TaskRenderNarratedVideo {
   input: {
     narrationID: string;
-  };
-  output?: unknown;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "TaskIngestTrellisPlants".
- */
-export interface TaskIngestTrellisPlants {
-  input: {
-    batchKey: string;
-    topic: string;
-    targetCount?: number | null;
-    modelId?: string | null;
-    autoPublish?: boolean | null;
-    customPrompt?: string | null;
-  };
-  output?: unknown;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "TaskReviewTrellisPlants".
- */
-export interface TaskReviewTrellisPlants {
-  input: {
-    modelId?: string | null;
-    maxReviews?: number | null;
-    plantSlugs?:
-      | {
-          [k: string]: unknown;
-        }
-      | unknown[]
-      | string
-      | number
-      | boolean
-      | null;
-    applyUpdates?: boolean | null;
   };
   output?: unknown;
 }

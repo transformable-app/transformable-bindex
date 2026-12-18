@@ -7,7 +7,7 @@ import React, {
   useState,
   type PropsWithChildren,
 } from 'react'
-import { MobileError, type MobileSession } from '@web/lib/trellis/client'
+import { MobileError, type MobileSession } from '@web/lib/bindex/client'
 import { createApiClient } from '@/lib/api'
 import { useServer } from '@/config/ServerProvider'
 import { demoStorage } from '@/config/serverStorage'
@@ -24,7 +24,7 @@ import {
 async function clearUserCache() {
   await Promise.all([
     cacheStorage.clearPrefix(`${CACHE_PREFIX}session:`),
-    cacheStorage.clearPrefix(`${CACHE_PREFIX}garden:`),
+    cacheStorage.clearPrefix(`${CACHE_PREFIX}inventory:`),
     cacheStorage.clearPrefix(`${CACHE_PREFIX}queue:`),
   ]).catch(() => {})
 }
@@ -135,7 +135,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       if (!origin || !config) {
-        throw new Error('Connect to a compatible Trellis server first.')
+        throw new Error('Connect to a compatible Bindex server first.')
       }
       const generation = sessionGeneration()
       const unauthClient = createApiClient(origin, async () => '')

@@ -86,7 +86,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
         }}
       />
-      {(['calendar','garden','journal','more'] as const).map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
     </Tabs>
   )
 }

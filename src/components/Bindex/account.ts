@@ -20,7 +20,7 @@ export async function api<T>(
       throw new Error(`Could not set up your inventory (HTTP ${response.status}).`)
     }
     if (url === 'users/login') throw new Error('Check your email and password and try again.')
-    if (url === 'trellis/account')
+    if (url === 'bindex/account')
       throw new Error(
         response.status === 409
           ? 'This email already has an account. Sign in instead.'

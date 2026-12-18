@@ -4,8 +4,8 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 const assetsDir = fileURLToPath(new URL('../assets/', import.meta.url))
-const mark = await readFile(path.join(assetsDir, 'trellis-mark.svg'))
-const adaptiveMark = await readFile(path.join(assetsDir, 'trellis-adaptive.svg'))
+const mark = await readFile(path.join(assetsDir, 'bindex-mark.svg'))
+const adaptiveMark = await readFile(path.join(assetsDir, 'bindex-adaptive.svg'))
 const icon = await sharp(mark).resize(1024, 1024).png().toBuffer()
 
 await sharp({
@@ -30,4 +30,4 @@ await sharp(adaptiveMark)
   .png()
   .toFile(path.join(assetsDir, 'adaptive-icon.png'))
 
-console.log('Generated Trellis 1024px app, splash, and adaptive icons plus the 48px favicon.')
+console.log('Generated Bindex 1024px app, splash, and adaptive icons plus the 48px favicon.')

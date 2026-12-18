@@ -69,7 +69,7 @@ export default function ForgotPasswordScreen() {
             Recover your account.
           </Text>
           <Text style={[styles.subtitle, { color: colors.dim, fontFamily: fonts.body }]}>
-            Enter the email address for your Trellis account.
+            Enter the email address for your Bindex account.
           </Text>
 
           <TextInput

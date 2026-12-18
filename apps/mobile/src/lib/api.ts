@@ -1,5 +1,5 @@
 import Constants from 'expo-constants'
-import { trellis } from '@web/lib/trellis/client'
+import { bindex } from '@web/lib/bindex/client'
 import { secureSession } from '@/auth/secureSession'
 
 export const API_ORIGIN =
@@ -24,7 +24,7 @@ export function createApiClient(
   tokenGetter: () => Promise<string> = getAuthToken,
   onUnauthorized?: () => void,
 ) {
-  return trellis(origin, tokenGetter, onUnauthorized)
+  return bindex(origin, tokenGetter, onUnauthorized)
 }
 
 export const api = createApiClient(API_ORIGIN)

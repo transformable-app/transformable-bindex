@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { palette, type ThemeColors, type ThemeMode } from './tokens'
 
-const STORAGE_KEY = 'trellis-theme'
+const STORAGE_KEY = 'bindex-theme'
 
 export type ThemePreference = 'system' | ThemeMode
 

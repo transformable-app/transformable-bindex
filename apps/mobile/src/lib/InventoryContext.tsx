@@ -169,9 +169,9 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       }
       setData(next)
       setOffline(false)
-      await cacheStorage.set(cacheKeys.garden(`bindex:${session.id}`), next)
+      await cacheStorage.set(cacheKeys.inventory(`bindex:${session.id}`), next)
     } catch {
-      const cached = await cacheStorage.get<Inventory>(cacheKeys.garden(`bindex:${session.id}`))
+      const cached = await cacheStorage.get<Inventory>(cacheKeys.inventory(`bindex:${session.id}`))
       setData(cached?.value ?? empty)
       setOffline(true)
     } finally {

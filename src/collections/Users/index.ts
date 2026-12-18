@@ -54,7 +54,7 @@ const assignAdminRoleToFirstUser: CollectionBeforeChangeHook = async ({ data, op
     req,
   })
   if (totalDocs > 0) return data
-  if (req.context.trellisSignup) throw new Error('Initialize the administrator first.')
+  if (req.context.bindexSignup) throw new Error('Initialize the administrator first.')
 
   const { docs } = await req.payload.find({
     collection: 'roles',
@@ -90,7 +90,7 @@ export const Users: CollectionConfig = {
     update: usersReadExcludingContentManager,
   },
   admin: {
-    defaultColumns: ['name', 'email', 'zone'],
+    defaultColumns: ['name', 'email'],
     useAsTitle: 'name',
     hidden: ({ user }) => Boolean(user && userHasRestrictedManagerRole(user)),
   },
@@ -111,16 +111,6 @@ export const Users: CollectionConfig = {
                 'profileImage',
                 'profileContent',
                 'socialLinks',
-                'homeLat',
-                'homeLng',
-                'locationLabel',
-                'zone',
-                'lastFrostDate',
-                'firstFrostDate',
-                'units',
-                'onboardingCompleted',
-                'spaceProfile',
-                'goals',
               ].includes(field)
             )
               delete data?.[field]
@@ -215,48 +205,6 @@ export const Users: CollectionConfig = {
           options: ['revenuecat', 'stripe', 'manual'],
         },
       ],
-    },
-    {
-      name: 'locationLabel',
-      type: 'text',
-      admin: { description: 'City or region label shown in Trellis (e.g. Portland, OR).' },
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'homeLat', type: 'number', admin: { width: '33%' } },
-        { name: 'homeLng', type: 'number', admin: { width: '33%' } },
-        { name: 'zone', type: 'text', admin: { width: '34%', description: 'USDA zone (e.g. 8b).' } },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'lastFrostDate', type: 'text', admin: { width: '33%' } },
-        { name: 'firstFrostDate', type: 'text', admin: { width: '33%' } },
-        {
-          name: 'units',
-          type: 'select',
-          defaultValue: 'imperial',
-          options: ['imperial', 'metric'],
-          admin: { width: '34%' },
-        },
-      ],
-    },
-    {
-      name: 'onboardingCompleted',
-      type: 'checkbox',
-      defaultValue: false,
-    },
-    {
-      name: 'spaceProfile',
-      type: 'json',
-    },
-    {
-      name: 'goals',
-      type: 'select',
-      hasMany: true,
-      options: ['eat-more', 'flowers', 'kids-education', 'pollinators', 'herbs'],
     },
     {
       name: 'seoReportSubscriptions',

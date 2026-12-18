@@ -1,8 +1,5 @@
-import { deleteTrellisCache } from './endpoints/deleteTrellisCache'
-import { seedTrellisCatalogEndpoint } from './endpoints/seedTrellis'
-import { loadPlantLibraryEndpoint } from './endpoints/loadPlantLibrary'
-import { trellisEndpoints } from './endpoints/trellis'
-import { trellisCollections } from './collections/Trellis'
+import { mobileEndpoints } from './endpoints/mobile'
+import { BindexCache } from './collections/BindexCache'
 import { bindexCollections } from './collections/Bindex'
 import { bindexEndpoints } from './endpoints/bindex'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
@@ -84,7 +81,7 @@ const email =
   process.env.SMTP_HOST && process.env.SMTP_FROM_ADDRESS
     ? nodemailerAdapter({
         defaultFromAddress: process.env.SMTP_FROM_ADDRESS,
-        defaultFromName: process.env.SMTP_FROM_NAME || 'Trellis',
+        defaultFromName: process.env.SMTP_FROM_NAME || 'Bindex',
         transportOptions: smtpTransportOptions,
       })
     : undefined
@@ -167,14 +164,6 @@ export default buildConfig({
     afterOpenConnection: async (db) => {
       await openStandalonePageStorage(db)
       const mongo = db.connection.db!
-      await mongo.collection('plants').createIndex({ slug: 1 }, { unique: true })
-      await mongo.collection('plant-families').createIndex({ slug: 1 }, { unique: true })
-      await mongo.collection('zones').createIndex({ zoneId: 1 }, { unique: true })
-      await mongo.collection('gardens').createIndex({ user: 1 })
-      await mongo.collection('beds').createIndex({ garden: 1 })
-      await mongo.collection('plantings').createIndex({ user: 1, status: 1 })
-      await mongo.collection('journal-entries').createIndex({ garden: 1, entryDate: -1 })
-      await mongo.collection('reminders').createIndex({ user: 1, dueDate: 1 })
       await mongo.collection('homes').createIndex({ user: 1 })
       await mongo.collection('rooms').createIndex({ home: 1, sortOrder: 1 })
       await mongo.collection('rooms').createIndex({ home: 1, name: 1 })
@@ -189,7 +178,7 @@ export default buildConfig({
       await mongo.collection('items').createIndex({ user: 1, clientId: 1 }, { sparse: true })
       await mongo.collection('checklists').createIndex({ user: 1, home: 1 })
 
-      const cache = mongo.collection('trellis-caches')
+      const cache = mongo.collection('bindex-caches')
       const indexes = await cache.indexes().catch((error: { code?: number }) => {
         if (error.code === 26) return []
         throw error
@@ -208,7 +197,7 @@ export default buildConfig({
     url: process.env.DATABASE_URL || '',
   }),
   collections: [
-    ...trellisCollections,
+    BindexCache,
     ...bindexCollections,
     Pages,
     Posts,
@@ -238,10 +227,7 @@ export default buildConfig({
   },
   endpoints: [
     ...bindexEndpoints,
-    deleteTrellisCache,
-    seedTrellisCatalogEndpoint,
-    loadPlantLibraryEndpoint,
-    ...trellisEndpoints,
+    ...mobileEndpoints,
     ...adminMigrationEndpoints,
     ...businessProfileEndpoints,
     ...dittofeedEndpoints,

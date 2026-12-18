@@ -2,7 +2,7 @@ import { Platform } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-const TOKEN_KEY = 'trellis_jwt'
+const TOKEN_KEY = 'bindex_jwt'
 
 export const secureSession = {
   get: async (): Promise<string | null> => {

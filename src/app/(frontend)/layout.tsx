@@ -107,7 +107,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {renderHeadMarkup(headerScripts)}
         <style id="design-settings" dangerouslySetInnerHTML={{ __html: designCSS }} />
       </head>
-      <body className="trellis-cms">
+      <body className="bindex-cms">
         <React.Suspense fallback={null}>
           <DittofeedPageTracker settings={footerData?.dittofeedTracking} />
         </React.Suspense>

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-export const CACHE_PREFIX = 'trellis_cache:'
+export const CACHE_PREFIX = 'bindex_cache:'
 
 export type CacheEntry<T> = {
   value: T
@@ -72,7 +72,6 @@ export const cacheStorage = createCacheStorage()
 export const cacheKeys = {
   serverConfig: (origin: string) => `${CACHE_PREFIX}server_config:${origin}`,
   session: (origin: string) => `${CACHE_PREFIX}session:${origin}`,
-  garden: (scope: string) => `${CACHE_PREFIX}garden:${scope}`,
-  weather: (locationKey: string) => `${CACHE_PREFIX}weather:${locationKey}`,
+  inventory: (scope: string) => `${CACHE_PREFIX}inventory:${scope}`,
   queue: (scope: string) => `${CACHE_PREFIX}queue:${scope}`,
 }

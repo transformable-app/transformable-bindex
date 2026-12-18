@@ -1,50 +1,9 @@
-import { MobileError } from '@web/lib/trellis/client'
+import { MobileError } from '@web/lib/bindex/client'
 import { cacheKeys, cacheStorage, createCacheStorage, type KeyValueStorage } from './cacheStorage'
 import { isTransientError } from './network'
 
 export type QueuedMutation =
   | { id:string; kind:'bindex_request'; payload:{path:string;method:string;body?:unknown;localId?:string}; createdAt:number; attempts:number; lastError?:string }
-  | {
-      id: string
-      kind: 'journal_create'
-      gardenId: string
-      payload: {
-        entryDate: string
-        note: string
-        clientId: string
-        lastModifiedAt: string
-      }
-      createdAt: number
-      attempts: number
-      lastError?: string
-    }
-  | {
-      id: string
-      kind: 'seed_adjust'
-      seedId: string
-      payload: { packetQty: number }
-      createdAt: number
-      attempts: number
-      lastError?: string
-    }
-  | {
-      id: string
-      kind: 'reminder_toggle'
-      reminderId: string
-      payload: { completed: boolean }
-      createdAt: number
-      attempts: number
-      lastError?: string
-    }
-  | {
-      id: string
-      kind: 'planting_create'
-      gardenId: string
-      payload: Record<string, unknown>
-      createdAt: number
-      attempts: number
-      lastError?: string
-    }
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 export type NewQueuedMutation = DistributiveOmit<QueuedMutation, 'id' | 'createdAt' | 'attempts'>

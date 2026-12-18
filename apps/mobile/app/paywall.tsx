@@ -4,14 +4,14 @@ import { router } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
 import { useTheme } from '@/theme/ThemeProvider'
 import { fonts } from '@/theme/tokens'
-import { PRICING_PLANS } from '@web/lib/trellis/pricing'
+import { PRICING_PLANS } from '@web/lib/bindex/pricing'
 
 export default function PaywallScreen() {
   const { colors } = useTheme()
 
   function selectPlan(planName: string) {
     Alert.alert(
-      `Trellis ${planName}`,
+      `Bindex ${planName}`,
       'Connect RevenueCat API keys in production builds to complete in-app purchases on App Store / Google Play.',
     )
   }
@@ -28,8 +28,7 @@ export default function PaywallScreen() {
           Grow at your pace
         </Text>
         <Text style={[styles.subtitle, { color: colors.dim }]}>
-          Start free with 5 distinct plants in 1 garden. Upgrade for unlimited gardens, beds, and
-          varieties.
+          Start free with one home, six containers, and one checklist.
         </Text>
 
         {PRICING_PLANS.filter((p) => p.id !== 'free').map((plan) => (

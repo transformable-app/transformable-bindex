@@ -1,9 +1,9 @@
 {
-  "name": "transformable-trellis",
+  "name": "transformable-bindex",
   "version": "0.1.0",
-  "description": "Trellis garden planner, web app, Payload CMS backend, and mobile API",
+  "description": "Bindex home inventory, web app, Payload CMS backend, and mobile API",
   "license": "MIT",
-  "source": "https://github.com/transformable-app/transformable-trellis",
+  "source": "https://github.com/transformable-app/transformable-bindex",
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "scripts": {
@@ -16,7 +16,6 @@
     "ii": "cross-env NODE_OPTIONS=--no-deprecation pnpm --ignore-workspace install",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation eslint . --fix",
-    "seed:trellis": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/seed-trellis.ts",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "reinstall": "cross-env NODE_OPTIONS=--no-deprecation rm -rf node_modules && rm pnpm-lock.yaml && pnpm --ignore-workspace install",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",

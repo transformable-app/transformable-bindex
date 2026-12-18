@@ -8,8 +8,6 @@ import {
   assembleNarrationAudioTask,
   renderNarratedVideoTask,
 } from './videoNarration'
-import { ingestTrellisPlantsTask } from './ingestTrellisPlants'
-import { reviewTrellisPlantsTask } from './reviewTrellisPlants'
 
 export const tasks = [
   syncBusinessProfilesTask,
@@ -21,6 +19,4 @@ export const tasks = [
   generateNarrationAudioTask,
   assembleNarrationAudioTask,
   renderNarratedVideoTask,
-  ingestTrellisPlantsTask,
-  reviewTrellisPlantsTask,
 ]

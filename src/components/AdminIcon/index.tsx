@@ -4,7 +4,7 @@ import Image from 'next/image'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { TrellisMark } from '@/components/TrellisMark'
+import { BindexMark } from '@/components/BindexMark'
 import { getServerSideURL } from '@/utilities/getURL'
 
 type AdminIconProps = { className?: string }
@@ -54,8 +54,8 @@ const AdminIcon: React.FC<AdminIconProps> = async (props) => {
   }
 
   return (
-    <TrellisMark
-      className={['graphic-icon', 'trellis-admin-icon', className].filter(Boolean).join(' ')}
+    <BindexMark
+      className={['graphic-icon', 'bindex-admin-icon', className].filter(Boolean).join(' ')}
     />
   )
 }

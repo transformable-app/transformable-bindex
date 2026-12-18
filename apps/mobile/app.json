@@ -5,7 +5,9 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "bindex",
-    "extra": { "apiUrl": "https://bindex.formable.app" },
+    "extra": {
+      "apiUrl": "https://bindex.formable.app"
+    },
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
@@ -31,18 +33,12 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withTrellisFmt",
+      "./plugins/withBindexFmt",
       "expo-secure-store",
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Trellis uses your location to detect your USDA hardiness zone and local frost dates."
-        }
-      ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Trellis uses your photo library to attach photos to garden journal entries."
+          "photosPermission": "Bindex uses your photo library to attach photos to inventory items."
         }
       ]
     ]

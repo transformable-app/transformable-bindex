@@ -4,7 +4,7 @@ import Image from 'next/image'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { TrellisMark } from '@/components/TrellisMark'
+import { BindexMark } from '@/components/BindexMark'
 import { getServerSideURL } from '@/utilities/getURL'
 
 const AdminLogo: React.FC = async () => {
@@ -39,9 +39,9 @@ const AdminLogo: React.FC = async () => {
 
   return (
     <span className="graphic-logo inline-flex items-center gap-2">
-      <TrellisMark className="h-8 w-8 text-[#173f30]" />
+      <BindexMark className="h-8 w-8 text-[#173f30]" />
       <span className="text-lg font-bold tracking-tight" style={{ fontFamily: 'Georgia, serif' }}>
-        Trellis
+        Bindex
       </span>
     </span>
   )

@@ -20,7 +20,7 @@ export function AccountDialog({ signup, close }: { signup: boolean; close: () =>
     let registered = false
     try {
       if (creating) {
-        await api('trellis/account', { plan: 'free', name: form.get('name'), email, password })
+        await api('bindex/account', { plan: 'free', name: form.get('name'), email, password })
         registered = true
         setCreating(false)
       }

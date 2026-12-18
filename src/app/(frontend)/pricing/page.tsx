@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PRICING_PLANS } from '@/lib/trellis/pricing'
+import { PRICING_PLANS } from '@/lib/bindex/pricing'
 
 export const metadata: Metadata = {
-  title: 'Pricing | Trellis Garden Planner',
+  title: 'Pricing | Bindex',
   description:
-    'Start free for 5 plants in 1 garden. Upgrade anytime for $2.99/mo, $24.99/yr, or $59.99 lifetime.',
+    'Start free for 6 containers in 1 home. Upgrade anytime for $2.99/mo, $24.99/yr, or $59.99 lifetime.',
 }
 
 export default function PricingPage() {
@@ -14,26 +14,25 @@ export default function PricingPage() {
       <div className="mx-auto max-w-5xl space-y-10">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-sm font-semibold underline">
-            ← Back to Trellis
+            ← Back to Bindex
           </Link>
           <Link
-            href="/#planner"
+            href="/"
             className="rounded-full bg-[#173f30] px-5 py-2 text-sm font-bold text-[#faf7e9]"
           >
-            Open web planner
+            Open inventory
           </Link>
         </div>
 
         <header className="max-w-2xl space-y-3">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#466153]">
-            Simple garden plans
+            Bindex plans
           </p>
           <h1 className="text-5xl" style={{ fontFamily: 'Georgia, serif' }}>
-            Grow at your pace
+            Choose your plan
           </h1>
           <p className="text-lg text-[#466153]">
-            Free for one garden and up to five distinct plants. Upgrade for unlimited beds,
-            succession schedules, and multi-season history.
+            Start with one home, six containers, and one checklist for free.
           </p>
         </header>
 

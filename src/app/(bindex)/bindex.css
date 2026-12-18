@@ -1,0 +1,492 @@
+.bindex-page {
+  --bg: #faf7e9;
+  --surface: #fffef8;
+  --dark: #16392b;
+  --ink: #173f30;
+  --a: #cce891;
+  --tile: #e3edd9;
+  --rule: #8886;
+  --muted: #466153;
+  --terracotta: #bc512f;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+}
+
+html[data-theme='dark'] .bindex-page {
+  --bg: #0f221a;
+  --surface: #173127;
+  --dark: #cce891;
+  --ink: #faf7e9;
+  --a: #3b6b45;
+  --tile: #224436;
+  --rule: #3a5c4c;
+  --muted: #bdd2c5;
+}
+
+.bindex-page * {
+  box-sizing: border-box;
+}
+
+.bindex-header,
+.bindex-main,
+.bindex-section,
+.bindex-footer {
+  width: min(1160px, 90%);
+  margin: auto;
+}
+
+.bindex-header,
+.bindex-nav,
+.bindex-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.bindex-header {
+  height: 88px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bindex-nav {
+  gap: 28px;
+  font-size: 15px;
+}
+
+.bindex-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bindex-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: bold 34px Georgia, serif;
+  letter-spacing: -2px;
+}
+
+.bindex-logo svg {
+  width: 34px;
+  height: 34px;
+}
+
+.bindex-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bindex-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #173f30;
+  color: #faf7e9;
+  padding: 15px 24px;
+  border-radius: 40px;
+  font-weight: bold;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+html[data-theme='dark'] .bindex-btn {
+  background: #cce891;
+  color: #122820;
+}
+
+.bindex-btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 10px 16px;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bindex-header .bindex-btn {
+  padding: 11px 19px;
+  font-size: 14px;
+}
+
+.bindex-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4%;
+  padding: 44px 0 64px;
+}
+
+.bindex-eyebrow {
+  display: block;
+  font: bold 12px/1.2 Arial, sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.bindex-main h1 {
+  font: normal clamp(60px, 7vw, 102px) / 0.98 Georgia, serif;
+  letter-spacing: -0.065em;
+  margin: 28px 0;
+}
+
+.bindex-main p {
+  font-size: 19px;
+  line-height: 1.6;
+  max-width: 440px;
+  margin: 0 0 32px;
+}
+
+.bindex-aside {
+  margin-top: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bindex-scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  padding: 35px 0;
+  background: #cce891;
+  border-radius: 54px 54px 24px 24px;
+  overflow: hidden;
+}
+
+.bindex-art {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: -1;
+}
+
+.bindex-phone {
+  width: min(326px, 94%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 7px solid #122820;
+  border-radius: 39px;
+  padding: 18px;
+  box-shadow: 0 18px 32px #14201040;
+  font-size: 14px;
+}
+
+.bindex-phone h2 {
+  font: normal 32px/1.1 Georgia, serif;
+  letter-spacing: -1.3px;
+  margin: 20px 0 6px;
+}
+
+.bindex-phone small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.bindex-phone .bindex-row {
+  gap: 6px;
+}
+
+.bindex-panel {
+  min-height: 320px;
+  padding-top: 16px;
+}
+
+.bindex-phone .bindex-panel {
+  height: 320px;
+  overflow: auto;
+}
+
+.bindex-banner {
+  color: #16392b;
+  padding: 16px;
+  background: #cce891;
+  border-radius: 18px;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+
+.bindex-banner b {
+  font-size: 18px;
+  display: block;
+}
+
+.bindex-check-label,
+.bindex-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #8883;
+  padding: 13px 0;
+}
+
+.bindex-check-label input {
+  width: 20px;
+  height: 20px;
+  accent-color: #16392b;
+}
+
+.bindex-check-label.is-checked {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.bindex-tablist {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #8883;
+  padding-top: 12px;
+}
+
+.bindex-tab {
+  padding: 10px 8px;
+  border-radius: 14px;
+  font-weight: bold;
+  font-size: 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.bindex-tab[data-state='active'] {
+  background: #16392b;
+  color: #ffffff;
+}
+
+html[data-theme='dark'] .bindex-tab[data-state='active'] {
+  background: #cce891;
+  color: #122820;
+}
+
+.bindex-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 13px;
+}
+
+.bindex-grid button {
+  background: var(--tile);
+  font-size: 24px;
+  border-radius: 9px;
+  height: 51px;
+  border: 0;
+  cursor: pointer;
+}
+
+.bindex-grid button.is-selected {
+  background: #cce891;
+  outline: 2px solid #173f30;
+}
+
+.bindex-line b {
+  width: 78px;
+  flex-shrink: 0;
+}
+
+.bindex-line .bindex-pill {
+  background: #cce891;
+  color: #16392b;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bindex-section {
+  padding: 52px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.bindex-section h2 {
+  font: normal 42px/1.15 Georgia, serif;
+  letter-spacing: -0.03em;
+  margin: 0 0 20px;
+}
+
+.bindex-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.bindex-cards-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.bindex-card {
+  padding: 24px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface);
+  line-height: 1.7;
+}
+
+.bindex-card summary {
+  cursor: pointer;
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.bindex-card[open] summary {
+  margin-bottom: 12px;
+}
+
+.bindex-workspace {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 36px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  padding: 32px;
+}
+
+.bindex-workspace .bindex-tablist {
+  flex-direction: column;
+  justify-content: start;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+}
+
+.bindex-workspace .bindex-tab {
+  text-align: left;
+  padding: 15px 16px;
+  font-size: 15px;
+}
+
+.bindex-workspace .bindex-panel {
+  height: auto;
+  padding: 0;
+  min-width: 0;
+}
+
+.bindex-workspace .bindex-grid button {
+  height: 78px;
+  font-size: 34px;
+}
+
+.bindex-workspace .bindex-line b {
+  width: 28%;
+}
+
+.bindex-workspace .bindex-banner {
+  padding: 22px 26px;
+}
+
+.bindex-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bindex-form input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #789180;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font: inherit;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.bindex-form button,
+.bindex-stock-btn {
+  background: #16392b;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bindex-stock-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bindex-entry {
+  padding: 12px 0;
+  border-bottom: 1px solid #8883;
+  overflow-wrap: anywhere;
+}
+
+.bindex-stock {
+  justify-content: space-between;
+}
+
+.bindex-stock-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bindex-stock button {
+  min-width: 36px;
+}
+
+.bindex-footer {
+  padding: 32px 0 54px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .bindex-main,
+  .bindex-cards,
+  .bindex-cards-4 {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .bindex-nav {
+    display: none;
+  }
+  .bindex-header {
+    height: 72px;
+  }
+  .bindex-main {
+    padding: 32px 0;
+  }
+  .bindex-main h1 {
+    margin: 18px 0;
+    font-size: clamp(46px, 12vw, 76px);
+  }
+  .bindex-workspace {
+    display: block;
+    padding: 16px;
+  }
+  .bindex-workspace .bindex-tablist {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    gap: 4px;
+  }
+  .bindex-workspace .bindex-tab {
+    padding: 10px 10px;
+    font-size: 13px;
+  }
+  .bindex-workspace .bindex-grid button {
+    height: 58px;
+  }
+}

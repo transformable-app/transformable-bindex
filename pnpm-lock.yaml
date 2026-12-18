@@ -338,13 +338,11 @@ importers:
   packages/nodesui-companion-plugin:
     devDependencies:
       payload:
-        specifier: 3.96.0
-        version: 3.96.0(graphql@17.0.2)(typescript@6.0.3)
+        specifier: 3.97.0
+        version: 3.97.0(graphql@17.0.2)(typescript@6.0.3)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
-
-  packages/plant-data: {}
 
   packages/shared: {}
 
@@ -1508,9 +1506,6 @@ packages:
       payload: 3.97.0
       react: ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
       react-dom: ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
-
-  '@payloadcms/translations@3.96.0':
-    resolution: {integrity: sha512-cPEVJMWX9/X7Zkbcal3HfsK/eTjYJ+dhPM2H5kd9kRTjsbkB4syOVAb12T/lWK+5zCg5Kl3XZFhJYNd3dffNxQ==}
 
   '@payloadcms/translations@3.97.0':
     resolution: {integrity: sha512-vt2/z03cKDynJ27uYRWr/drbEGMONgAwVV+owFjD+GGErpBWduti6bAHPzuIxRUg6CoBsf9E6r87YKhDcPmjOA==}
@@ -4839,13 +4834,6 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
-  payload@3.96.0:
-    resolution: {integrity: sha512-4oPfCP8FodXYVbvsk0M2szmYLnt7W6GpjtKYyfLIhWsf2Laj057Xk24yXvc1r2mzhUXhOzTy8E03pWp/FAHJVQ==}
-    engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
-    hasBin: true
-    peerDependencies:
-      graphql: ^16.8.1
-
   payload@3.97.0:
     resolution: {integrity: sha512-v0KMyuaEOv5Dt4QnM37APVSJHFgSFPoRcd5IFF0f7FFzG8hz+3Wq75I5gjKQgXPZ0fzQEMNeyVLcW6PDEq9arg==}
     engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
@@ -7290,10 +7278,6 @@ snapshots:
       - typescript
       - utf-8-validate
       - yjs
-
-  '@payloadcms/translations@3.96.0':
-    dependencies:
-      date-fns: 4.1.0
 
   '@payloadcms/translations@3.97.0':
     dependencies:
@@ -10899,45 +10883,6 @@ snapshots:
   path-type@4.0.0: {}
 
   pathe@2.0.3: {}
-
-  payload@3.96.0(graphql@17.0.2)(typescript@6.0.3):
-    dependencies:
-      '@next/env': 15.5.26
-      '@payloadcms/translations': 3.96.0
-      '@types/busboy': 1.5.4
-      ajv: 8.20.0
-      busboy: 1.6.0
-      ci-info: 4.4.0
-      console-table-printer: 2.12.1
-      croner: 10.0.1
-      dataloader: 2.2.3
-      file-type: 21.3.4
-      get-tsconfig: 4.8.1
-      graphql: 17.0.2
-      http-status: 2.1.0
-      image-dimensions: 2.5.1
-      ipaddr.js: 2.2.0
-      jose: 5.10.0
-      json-schema-to-typescript: 15.0.3
-      minimist: 1.2.8
-      path-to-regexp: 6.3.0
-      pino: 9.14.0
-      pino-pretty: 13.1.2
-      pluralize: 8.0.0
-      qs-esm: 8.0.1
-      range-parser: 1.2.1
-      sanitize-filename: 1.6.3
-      sax: 1.6.1
-      ts-essentials: 10.0.3(typescript@6.0.3)
-      tsx: 4.23.15
-      undici: 7.30.1
-      uuid: 14.0.2
-      ws: 8.23.1
-    transitivePeerDependencies:
-      - bufferutil
-      - supports-color
-      - typescript
-      - utf-8-validate
 
   payload@3.97.0(graphql@17.0.2)(typescript@6.0.3):
     dependencies:

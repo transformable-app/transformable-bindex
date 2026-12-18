@@ -52,7 +52,7 @@ const BeforeDashboard: React.FC = async () => {
     <div className={baseClass} style={Object.keys(bannerStyle).length > 0 ? bannerStyle : undefined}>
       <Banner className={`${baseClass}__banner`} type="success">
         <h4>
-          Welcome to Trellis ·{' '}
+          Welcome to Bindex ·{' '}
           <a href={siteURL} target="_blank" rel="noopener noreferrer">
             Open web planner ({siteURL})
           </a>

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-const SERVER_ORIGIN_KEY = 'trellis_server_origin'
-const DEMO_MODE_KEY = 'trellis_demo_mode'
+const SERVER_ORIGIN_KEY = 'bindex_server_origin'
+const DEMO_MODE_KEY = 'bindex_demo_mode'
 
 export const serverStorage = {
   get: () => AsyncStorage.getItem(SERVER_ORIGIN_KEY),

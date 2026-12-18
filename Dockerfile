@@ -31,14 +31,14 @@ COPY . .
 # Learn more here: https://nextjs.org/telemetry
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED 1
-ENV DATABASE_URL=mongodb://127.0.0.1/transformable-trellis-build
+ENV DATABASE_URL=mongodb://127.0.0.1/transformable-bindex-build
 ENV NEXT_PUBLIC_SERVER_URL=http://localhost:3000
 ENV PAYLOAD_SKIP_DB_STATIC_GENERATION=true
 
 # These are disposable build placeholders; deployment secrets are supplied at runtime.
-RUN export PAYLOAD_SECRET=transformable-trellis-docker-build \
-    CRON_SECRET=transformable-trellis-docker-build \
-    PREVIEW_SECRET=transformable-trellis-docker-build; \
+RUN export PAYLOAD_SECRET=transformable-bindex-docker-build \
+    CRON_SECRET=transformable-bindex-docker-build \
+    PREVIEW_SECRET=transformable-bindex-docker-build; \
   if [ -f yarn.lock ]; then yarn run build; \
   elif [ -f package-lock.json ]; then npm run build; \
   elif [ -f pnpm-lock.yaml ]; then corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate && pnpm run build; \

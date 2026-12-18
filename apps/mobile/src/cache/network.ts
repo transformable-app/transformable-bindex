@@ -1,4 +1,4 @@
-import { MobileError } from '@web/lib/trellis/client'
+import { MobileError } from '@web/lib/bindex/client'
 
 export function isNetworkError(err: unknown): boolean {
   if (err instanceof MobileError) return false

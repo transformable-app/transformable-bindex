@@ -110,7 +110,7 @@ const AdminAvatar: React.FC = () => {
   const openGitHub = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     event.stopPropagation()
-    window.open('https://github.com/transformable-app/transformable-trellis', '_blank', 'noopener,noreferrer')
+    window.open('https://github.com/transformable-app/transformable-bindex', '_blank', 'noopener,noreferrer')
   }
 
   const avatar = imageURL ? (
@@ -127,13 +127,13 @@ const AdminAvatar: React.FC = () => {
   return (
     <span style={avatarWrapperStyle}>
       <a
-        aria-label="Open Trellis on GitHub"
-        href="https://github.com/transformable-app/transformable-trellis"
+        aria-label="Open Bindex on GitHub"
+        href="https://github.com/transformable-app/transformable-bindex"
         onClick={openGitHub}
         rel="noopener noreferrer"
         style={siteLinkStyle}
         target="_blank"
-        title="Trellis on GitHub"
+        title="Bindex on GitHub"
       >
         <Github aria-hidden="true" size={16} strokeWidth={2} />
       </a>

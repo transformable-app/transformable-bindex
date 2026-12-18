@@ -175,7 +175,7 @@ html[data-theme='light'] {
   font-display: swap;
 }
 
-body.trellis-cms {
+body.bindex-cms {
   --font-domine: JournalDisplay, Georgia, serif;
   --font-barlow: JournalBody, sans-serif;
   --background: 42 65% 96%;
@@ -212,7 +212,7 @@ body.trellis-cms {
   font-family: JournalBody, sans-serif;
 }
 
-body.trellis-cms .cms-page {
+body.bindex-cms .cms-page {
   --paper: #fcf8ee;
   --surface: #fffdf7;
   --field: #fff;
@@ -225,54 +225,54 @@ body.trellis-cms .cms-page {
   --dim: #716755;
 }
 
-body.trellis-cms .cms-page :is(button, input, select, textarea) {
+body.bindex-cms .cms-page :is(button, input, select, textarea) {
   font-family: JournalBody, sans-serif;
 }
 
-body.trellis-cms .cms-page :is(button, a[class*='bg-[#'], a[class*='bg-primary']) {
+body.bindex-cms .cms-page :is(button, a[class*='bg-[#'], a[class*='bg-primary']) {
   border-radius: 999px;
 }
 
-body.trellis-cms .cms-page [class~='bg-white'],
-body.trellis-cms .cms-page [class~='bg-card'],
-body.trellis-cms .cms-page [class*='bg-[#fff'],
-body.trellis-cms .cms-page [class*='bg-[#fef'] {
+body.bindex-cms .cms-page [class~='bg-white'],
+body.bindex-cms .cms-page [class~='bg-card'],
+body.bindex-cms .cms-page [class*='bg-[#fff'],
+body.bindex-cms .cms-page [class*='bg-[#fef'] {
   background-color: #fffdf7;
 }
 
-body.trellis-cms .cms-page [class*='text-[#181612'],
-body.trellis-cms .cms-page [class*='text-[#45352a'],
-body.trellis-cms .cms-page [class*='text-[#5f5f59'] {
+body.bindex-cms .cms-page [class*='text-[#181612'],
+body.bindex-cms .cms-page [class*='text-[#45352a'],
+body.bindex-cms .cms-page [class*='text-[#5f5f59'] {
   color: #2c352b;
 }
 
-body.trellis-cms .cms-page [class*='border-[#c8c2b8'],
-body.trellis-cms .cms-page [class*='border-[#f1a200'] {
+body.bindex-cms .cms-page [class*='border-[#c8c2b8'],
+body.bindex-cms .cms-page [class*='border-[#f1a200'] {
   border-color: #dfd6c4;
 }
 
-body.trellis-cms .cms-page a[class*='bg-[#f1a200'] {
+body.bindex-cms .cms-page a[class*='bg-[#f1a200'] {
   background-color: #a83f21;
   border-color: #a83f21;
   color: #fffdf7;
 }
 
-body.trellis-cms [class~='bg-background'] {
+body.bindex-cms [class~='bg-background'] {
   background-color: #fcf8ee;
 }
 
-body.trellis-cms .cms-page h1,
-body.trellis-cms .cms-page h2,
-body.trellis-cms .cms-page h3,
-body.trellis-cms .cms-page h4,
-body.trellis-cms .cms-page h5,
-body.trellis-cms .cms-page h6 {
+body.bindex-cms .cms-page h1,
+body.bindex-cms .cms-page h2,
+body.bindex-cms .cms-page h3,
+body.bindex-cms .cms-page h4,
+body.bindex-cms .cms-page h5,
+body.bindex-cms .cms-page h6 {
   font-family: JournalDisplay, Georgia, serif;
   letter-spacing: -0.035em;
   color: #2c352b;
 }
 
-[data-theme='dark'] body.trellis-cms {
+[data-theme='dark'] body.bindex-cms {
   --background: 100 12% 12%;
   --foreground: 42 65% 96%;
   --card: 100 12% 16%;
@@ -296,28 +296,28 @@ body.trellis-cms .cms-page h6 {
   color: #fcf8ee;
 }
 
-[data-theme='dark'] body.trellis-cms [class~='bg-background'] {
+[data-theme='dark'] body.bindex-cms [class~='bg-background'] {
   background-color: #20271f;
 }
 
-[data-theme='dark'] body.trellis-cms .cms-page h1,
-[data-theme='dark'] body.trellis-cms .cms-page h2,
-[data-theme='dark'] body.trellis-cms .cms-page h3,
-[data-theme='dark'] body.trellis-cms .cms-page h4,
-[data-theme='dark'] body.trellis-cms .cms-page h5,
-[data-theme='dark'] body.trellis-cms .cms-page h6 {
+[data-theme='dark'] body.bindex-cms .cms-page h1,
+[data-theme='dark'] body.bindex-cms .cms-page h2,
+[data-theme='dark'] body.bindex-cms .cms-page h3,
+[data-theme='dark'] body.bindex-cms .cms-page h4,
+[data-theme='dark'] body.bindex-cms .cms-page h5,
+[data-theme='dark'] body.bindex-cms .cms-page h6 {
   color: #fcf8ee;
 }
 
-[data-theme='dark'] body.trellis-cms .cms-page [class~='bg-white'],
-[data-theme='dark'] body.trellis-cms .cms-page [class~='bg-card'],
-[data-theme='dark'] body.trellis-cms .cms-page [class*='bg-[#fff'],
-[data-theme='dark'] body.trellis-cms .cms-page [class*='bg-[#fef'] {
+[data-theme='dark'] body.bindex-cms .cms-page [class~='bg-white'],
+[data-theme='dark'] body.bindex-cms .cms-page [class~='bg-card'],
+[data-theme='dark'] body.bindex-cms .cms-page [class*='bg-[#fff'],
+[data-theme='dark'] body.bindex-cms .cms-page [class*='bg-[#fef'] {
   background-color: #293329;
 }
 
-[data-theme='dark'] body.trellis-cms .cms-page [class*='text-[#181612'],
-[data-theme='dark'] body.trellis-cms .cms-page [class*='text-[#45352a'],
-[data-theme='dark'] body.trellis-cms .cms-page [class*='text-[#5f5f59'] {
+[data-theme='dark'] body.bindex-cms .cms-page [class*='text-[#181612'],
+[data-theme='dark'] body.bindex-cms .cms-page [class*='text-[#45352a'],
+[data-theme='dark'] body.bindex-cms .cms-page [class*='text-[#5f5f59'] {
   color: #fcf8ee;
 }

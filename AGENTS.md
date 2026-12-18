@@ -8,6 +8,10 @@ Agents may add or refine rules in this file when they discover durable project c
 Keep additions concise, project-specific, and grounded in observed code or user direction.
 Always mention any edits made to AGENTS.md in the final response.
 
+## Planning and delegation
+
+Plan the work first. To keep costs down, delegate routine implementation tasks such as creating and editing files to Luna 6 subagents. Give each subagent a clear scope and acceptance criteria. The lead model reviews the changes and verifies the result before handoff.
+
 ## Core Principles
 
 1. **TypeScript-First**: Always use TypeScript with proper types from Payload
@@ -1052,17 +1056,10 @@ export const myPlugin =
 9. **SQLite Transactions**: Disabled by default, enable with `transactionOptions: {}`
 10. **Point Fields**: Not supported in SQLite
 
-## Trellis Garden Planner
-
-- `plants`, `plant-families`, `zones`, and `task-templates` (`src/collections/Trellis.ts`) form the public horticultural catalog. `plants` maintains symmetric `companionPlants` / `avoidCompanions` links via an `afterChange` hook using `req` and `context.skipCompanionSync` to avoid loops.
-- `gardens`, `beds`, `plantings`, `journal-entries`, `seed-inventory`, and `reminders` (`src/collections/Trellis.ts`) are private per-user collections enforced via `user: { equals: req.user.id }` row-level access.
-- **Server-side free-tier enforcement**: `gardens` (`FREE_MAX_GARDENS = 1`) and `plantings` (`FREE_MAX_DISTINCT_PLANTS = 5`) enforce limits in `beforeChange` hooks against `users.entitlements` (mirrored from RevenueCat or Stripe webhooks). `plantings` also computes `expectedHarvestStart` / `expectedHarvestEnd` in `beforeChange` and auto-generates `reminders` in `afterChange` (passing `req` and checking `context.skipReminderSync`).
-- **Trellis Cache**: `trellis-cache` (`src/lib/trellis/cache.ts`) is server-only (all collection access returns `false`) with a MongoDB TTL index on `expiresAt`.
-
 ## Mobile iOS Simulator Build (Command Line)
 
-- The Expo app is in `apps/mobile`; its bundle ID is `app.transformable.trellis` and scheme is `trellis://`.
-- Regenerate app assets from `assets/trellis-mark.svg` and `assets/trellis-adaptive.svg` before prebuild/build:
+- The Expo app is in `apps/mobile`; its bundle ID is `app.transformable.bindex` and scheme is `bindex://`.
+- Regenerate app assets from `assets/bindex-mark.svg` and `assets/bindex-adaptive.svg` before prebuild/build:
 
   ```sh
   cd apps/mobile

@@ -20,11 +20,7 @@ function RootShell() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="plant/[slug]" />
-        <Stack.Screen name="bed/[id]/edit" />
-        <Stack.Screen name="reminders" />
         <Stack.Screen name="paywall" />
       </Stack>
     </>
