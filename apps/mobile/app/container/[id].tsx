@@ -11,6 +11,8 @@ import {
 import { useLocalSearchParams, router } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
 import { useTheme } from '@/theme/ThemeProvider'
+import { binIcon } from '@/lib/binIcon'
+
 export default function ContainerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data, addItem, removeItem, renameBin } = useInventory()
@@ -40,7 +42,7 @@ export default function ContainerDetail() {
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: 64, color: 'white' }}>▦</Text>
+          <Text style={{ fontSize: 64, color: 'white' }}>{binIcon(bin)}</Text>
         </View>
         <Text style={{ color: colors.dim, fontFamily: 'monospace' }}>BX-{bin.code}</Text>
         <Text style={{ color: colors.ink, fontSize: 28, fontWeight: '700', marginVertical: 5 }}>

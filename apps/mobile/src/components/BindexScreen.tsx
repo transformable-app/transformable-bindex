@@ -14,6 +14,7 @@ import { router } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
 import { useSession } from '@/auth/AuthProvider'
 import { useTheme } from '@/theme/ThemeProvider'
+import { binIcon } from '@/lib/binIcon'
 
 export function BindexScreen({
   page,
@@ -139,7 +140,7 @@ export function BindexScreen({
                     }
                   >
                     <View style={[s.art, { backgroundColor: bin.colorHex }]}>
-                      <Text style={s.emoji}>▦</Text>
+                      <Text style={s.emoji}>{binIcon(bin)}</Text>
                     </View>
                     <Text style={[s.code, { color: colors.dim }]}>BX-{bin.code}</Text>
                     <Text style={[s.binTitle, { color: colors.ink }]}>{bin.name}</Text>

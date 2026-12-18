@@ -57,7 +57,7 @@ const sample: Inventory = {
     roomId: `room-${demoRooms.indexOf(bin.room)}`,
     zoneLabel: bin.zone,
     colorHex: bin.color,
-    iconKey: 'package',
+    iconKey: bin.icon,
     items: bin.items.map((name, j) => ({ id: `item-${i}-${j}`, name, quantity: 1 })),
   })),
   checklists: [{ id: 'demo-checklist', title: 'Pack for the move', entries: [] }],
