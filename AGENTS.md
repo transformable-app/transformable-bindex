@@ -89,6 +89,8 @@ export default buildConfig({
 
 ### Mobile app (`apps/mobile`) & iOS Simulator
 
+- **TestFlight releases**: Follow [docs/testflight.md](docs/testflight.md) for this project's verified app identity, signing checks, archive/export commands, and upload verification. Build numbers, signing team, and App Store Connect state must be checked for each release.
+
 - **Standalone package**: `apps/mobile` is excluded from `pnpm-workspace.yaml` and uses its own `apps/mobile/pnpm-lock.yaml` and `apps/mobile/node_modules`. Run mobile commands from `apps/mobile` (or with `pnpm --dir apps/mobile ...`).
 - **Xcode naming**: `apps/mobile/ios/` uses the legacy `Trellis.xcworkspace` and `Trellis.xcodeproj` filenames, while the scheme and product are `Bindex` (`Bindex.app`, bundle ID `app.transformable.bindex`).
 - **Xcode 27 / Pods workarounds**: `apps/mobile/ios/Podfile` (and `apps/mobile/plugins/withBindexFmt.js` for `fmt`) patches `fmt/include/fmt/base.h` (`consteval` under C++20) and clamps Pod targets' `IPHONEOS_DEPLOYMENT_TARGET` to at least `15.1` so Xcode 27.x accepts older Pod resource bundles. Run `pod install` in `apps/mobile/ios` after Podfile or native dependency changes (and re-check `Podfile` if `expo prebuild --clean` regenerates it).

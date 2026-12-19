@@ -13,56 +13,58 @@ export default function Labels() {
   const { colors } = useTheme()
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper, padding: 20 }}>
-      <TouchableOpacity onPress={() => router.back()}>
-        <Text style={{ color: colors.accent }}>‹ Back</Text>
-      </TouchableOpacity>
-      <Text style={{ fontSize: 27, fontWeight: '700', color: colors.ink, marginVertical: 18 }}>
-        Print labels
-      </Text>
-      <ScrollView>
-        {data.containers.map((b) => {
-          const code = formatCode(b.code)
-          const { viewBoxSize, path } = qrSvgPath(code, 2)
-          const location = b.zoneLabel ? `${b.room} · ${b.zoneLabel}` : b.room
-          return (
-            <View
-              key={b.id}
-              style={{
-                padding: 16,
-                backgroundColor: 'white',
-                borderColor: '#b6beb8',
-                marginBottom: 10,
-                borderWidth: 1,
-                borderStyle: 'dashed',
-                flexDirection: 'row',
-                gap: 14,
-                alignItems: 'center',
-              }}
-            >
-              <Svg width={72} height={72} viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}>
-                <Rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
-                <Path d={path} fill="#17251e" />
-              </Svg>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: 'monospace', color: '#17251e' }}>{code}</Text>
-                <Text style={{ fontWeight: '700', color: '#17251e', marginVertical: 2 }}>
-                  {b.name}
-                </Text>
-                <Text style={{ color: '#56645f' }}>{location}</Text>
-              </View>
-            </View>
-          )
-        })}
-      </ScrollView>
-      <TouchableOpacity
-        onPress={() => void printContainerLabels(data.containers)}
-        style={{ padding: 15, backgroundColor: colors.accent, borderRadius: 9 }}
-      >
-        <Text style={{ color: 'white', textAlign: 'center', fontWeight: '700' }}>
-          Print label sheet
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
+      <View style={{ flex: 1, padding: 20 }}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={{ color: colors.accent }}>‹ Back</Text>
+        </TouchableOpacity>
+        <Text style={{ fontSize: 27, fontWeight: '700', color: colors.ink, marginVertical: 18 }}>
+          Print labels
         </Text>
-      </TouchableOpacity>
+        <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+          {data.containers.map((b) => {
+            const code = formatCode(b.code)
+            const { viewBoxSize, path } = qrSvgPath(code, 2)
+            const location = b.zoneLabel ? `${b.room} · ${b.zoneLabel}` : b.room
+            return (
+              <View
+                key={b.id}
+                style={{
+                  padding: 16,
+                  backgroundColor: 'white',
+                  borderColor: '#b6beb8',
+                  marginBottom: 10,
+                  borderWidth: 1,
+                  borderStyle: 'dashed',
+                  flexDirection: 'row',
+                  gap: 14,
+                  alignItems: 'center',
+                }}
+              >
+                <Svg width={72} height={72} viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}>
+                  <Rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
+                  <Path d={path} fill="#17251e" />
+                </Svg>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: 'monospace', color: '#17251e' }}>{code}</Text>
+                  <Text style={{ fontWeight: '700', color: '#17251e', marginVertical: 2 }}>
+                    {b.name}
+                  </Text>
+                  <Text style={{ color: '#56645f' }}>{location}</Text>
+                </View>
+              </View>
+            )
+          })}
+        </ScrollView>
+        <TouchableOpacity
+          onPress={() => void printContainerLabels(data.containers)}
+          style={{ padding: 15, backgroundColor: colors.accent, borderRadius: 9, marginTop: 12 }}
+        >
+          <Text style={{ color: 'white', textAlign: 'center', fontWeight: '700' }}>
+            Print label sheet
+          </Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   )
 }

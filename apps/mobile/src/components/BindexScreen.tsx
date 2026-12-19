@@ -11,6 +11,8 @@ import {
   View,
 } from 'react-native'
 import { router } from 'expo-router'
+import * as FileSystem from 'expo-file-system'
+import * as Sharing from 'expo-sharing'
 import { useInventory } from '@/lib/InventoryContext'
 import { useSession } from '@/auth/AuthProvider'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -32,6 +34,27 @@ export function BindexScreen({
   const [zone, setZone] = useState('')
   const [newRoom, setNewRoom] = useState('')
   const [filter, setFilter] = useState('All rooms')
+  const exportData = async () => {
+    try {
+      const dir = FileSystem.cacheDirectory ?? FileSystem.documentDirectory
+      if (!dir) {
+        Alert.alert('Export failed', 'Could not locate export directory.')
+        return
+      }
+      const uri = dir + 'bindex-inventory.json'
+      await FileSystem.writeAsStringAsync(uri, JSON.stringify(data, null, 2))
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Export Bindex inventory',
+        })
+      } else {
+        Alert.alert('Export saved', uri)
+      }
+    } catch {
+      Alert.alert('Export failed', 'Could not write inventory file.')
+    }
+  }
   const title =
     page === 'home'
       ? 'Home inventory'
@@ -207,9 +230,7 @@ export function BindexScreen({
         {page === 'settings' && (
           <>
             {button('Print QR labels', () => router.push('/labels'))}
-            {button('Export inventory JSON', () =>
-              Alert.alert('Export', 'Inventory export is ready in the next update.'),
-            )}
+            {button('Export inventory JSON', () => void exportData())}
             <Text style={{ color: colors.dim, marginVertical: 14 }}>
               {isDemoMode
                 ? 'Local demo · Cloud backup is off'

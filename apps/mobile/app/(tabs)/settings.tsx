@@ -1,3 +1,5 @@
 import { BindexScreen } from '@/components/BindexScreen'
-import React from 'react';import{Alert,TouchableOpacity,Text,View}from'react-native';import{router}from'expo-router';import*as FileSystem from'expo-file-system';import*as Sharing from'expo-sharing';import{useInventory}from'@/lib/InventoryContext';import{useTheme}from'@/theme/ThemeProvider'
-export default function Settings(){const{data}=useInventory();const{colors}=useTheme();const exportData=async()=>{try{const uri=FileSystem.cacheDirectory+'bindex-inventory.json';await FileSystem.writeAsStringAsync(uri,JSON.stringify(data,null,2));if(await Sharing.isAvailableAsync())await Sharing.shareAsync(uri,{mimeType:'application/json',dialogTitle:'Export Bindex inventory'});else Alert.alert('Export saved',uri)}catch{Alert.alert('Export failed','Could not write inventory file.')}};return <View style={{flex:1,backgroundColor:colors.paper,padding:22}}><Text style={{fontSize:28,fontWeight:'700',color:colors.ink,marginBottom:20}}>Settings</Text>{[['Print QR labels',()=>router.push('/labels')],['Export inventory JSON',()=>void exportData()]].map(([title,action])=><TouchableOpacity key={String(title)} onPress={action as ()=>void} style={{padding:17,backgroundColor:colors.surface,borderColor:colors.rule,borderWidth:1,borderRadius:10,marginBottom:12}}><Text style={{color:colors.ink,fontWeight:'600'}}>{String(title)} ›</Text></TouchableOpacity>)}<BindexScreen page="settings"/></View>}
+
+export default function Settings() {
+  return <BindexScreen page="settings" />
+}
