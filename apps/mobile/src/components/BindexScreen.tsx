@@ -12,6 +12,19 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import {
+  Download,
+  Globe,
+  LogOut,
+  Plus,
+  Printer,
+  RefreshCw,
+  Save,
+  Search,
+  Settings,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
 import * as FileSystem from 'expo-file-system'
@@ -106,8 +119,14 @@ export function BindexScreen({
           : page === 'checklists'
             ? 'Pack for the move'
             : 'Settings'
-  const button = (label: string, fn: () => void) => (
-    <TouchableOpacity onPress={fn} style={[s.button, { backgroundColor: colors.accent }]}>
+  const button = (Icon: LucideIcon, label: string, fn: () => void) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={fn}
+      style={[s.button, { backgroundColor: colors.accent }]}
+    >
+      <Icon size={18} color={colors.accentForeground} accessible={false} />
       <Text style={[s.buttonText, { color: colors.accentForeground }]}>{label}</Text>
     </TouchableOpacity>
   )
@@ -136,7 +155,7 @@ export function BindexScreen({
           {page === 'home' && data.limit !== null && data.containers.length >= data.limit ? (
             <Text style={{ color: colors.dim }}>{data.limit} bin limit</Text>
           ) : (
-            button('Refresh', () => void refresh())
+            button(RefreshCw, 'Refresh', () => void refresh())
           )}
         </View>
         {offline && (
@@ -241,7 +260,7 @@ export function BindexScreen({
                 )}
                 {field(zone, setZone, 'Shelf or zone')}
                 {field(items, setItems, 'Items separated by commas')}
-                {button('Add bin', () => {
+                {button(Plus, 'Add bin', () => {
                   if (!name.trim()) return Alert.alert('Enter a bin name.')
                   if (!selectedRoom)
                     return Alert.alert(
@@ -318,31 +337,34 @@ export function BindexScreen({
                   (value) => setRoomDrafts((d) => ({ ...d, [r.id]: value })),
                   'Room name',
                 )}
-                {button(
-                  roomBusy ? 'Saving…' : 'Save room',
-                  () => void roomAction(() => renameRoom(r.id, roomDrafts[r.id] ?? r.name)),
-                )}
-                {button('Delete room', () =>
-                  Alert.alert(
-                    'Delete room?',
-                    'Bins and their items will be kept under Unassigned.',
-                    [
-                      { text: 'Cancel', style: 'cancel' },
-                      {
-                        text: 'Delete',
-                        style: 'destructive',
-                        onPress: () => void roomAction(() => deleteRoom(r.id)),
-                      },
-                    ],
-                  ),
-                )}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {button(
+                    Save,
+                    roomBusy ? 'Saving…' : 'Save room',
+                    () => void roomAction(() => renameRoom(r.id, roomDrafts[r.id] ?? r.name)),
+                  )}
+                  {button(Trash2, 'Delete room', () =>
+                    Alert.alert(
+                      'Delete room?',
+                      'Bins and their items will be kept under Unassigned.',
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Delete',
+                          style: 'destructive',
+                          onPress: () => void roomAction(() => deleteRoom(r.id)),
+                        },
+                      ],
+                    ),
+                  )}
+                </View>
                 <Text style={{ color: colors.dim }}>
                   {data.containers.filter((b) => b.room === r.name).length} bins
                 </Text>
               </View>
             ))}
             {field(newRoom, setNewRoom, 'New room name')}
-            {button('Add room', () => {
+            {button(Plus, 'Add room', () => {
               if (newRoom.trim())
                 void roomAction(async () => {
                   await addRoom(newRoom.trim())
@@ -357,7 +379,7 @@ export function BindexScreen({
               Camera scanning will be available on device. Enter the printed label code.
             </Text>
             {field(code, setCode, 'BX-4K9M')}
-            {button('Find bin', () => {
+            {button(Search, 'Find bin', () => {
               const target = data.containers.find(
                 (b) => b.code === code.toUpperCase().replace(/^BX-/, '').trim(),
               )
@@ -402,7 +424,7 @@ export function BindexScreen({
                 </Text>
               </TouchableOpacity>
             ))}
-            {button(savingList ? 'Saving…' : 'Create list', () => {
+            {button(Plus, savingList ? 'Saving…' : 'Create list', () => {
               if (savingList || !listTitle.trim()) return
               setSavingList(true)
               void addList(
@@ -440,7 +462,7 @@ export function BindexScreen({
                     },
                   ]}
                 />
-                {button('Delete list', () =>
+                {button(Trash2, 'Delete list', () =>
                   Alert.alert('Delete list?', `Delete “${list.title}” and its checklist entries?`, [
                     { text: 'Cancel', style: 'cancel' },
                     {
@@ -482,7 +504,7 @@ export function BindexScreen({
                           {bin?.name ?? 'Unavailable bin'}
                         </Text>
                       )}
-                      {button('Remove', () => void removeEntry(list.id, index))}
+                      {button(Trash2, 'Remove', () => void removeEntry(list.id, index))}
                     </View>
                   ) : null
                 })}
@@ -501,7 +523,7 @@ export function BindexScreen({
                       padding: 8,
                     }}
                   />
-                  {button('Add', () => {
+                  {button(Plus, 'Add', () => {
                     void addCustomItem(list.id, newCustomItem[list.id] ?? '').then(() =>
                       setNewCustomItem((current) => ({ ...current, [list.id]: '' })),
                     )
@@ -511,7 +533,7 @@ export function BindexScreen({
                   .filter((bin) => !list.entries.some((e) => e.container === bin.id))
                   .map((bin) => (
                     <View key={bin.id}>
-                      {button(`Add ${bin.name}`, () => void addToList(list.id, bin.id))}
+                      {button(Plus, `Add ${bin.name}`, () => void addToList(list.id, bin.id))}
                     </View>
                   ))}
               </View>
@@ -520,8 +542,8 @@ export function BindexScreen({
         )}
         {page === 'settings' && (
           <>
-            {button('Print QR labels', () => router.push('/labels'))}
-            {button('Export inventory JSON', () => void exportData())}
+            {button(Printer, 'Print QR labels', () => router.push('/labels'))}
+            {button(Download, 'Export inventory JSON', () => void exportData())}
             <Text style={{ color: colors.dim, marginVertical: 14 }}>
               {isDemoMode
                 ? 'Local demo · Cloud backup is off'
@@ -529,8 +551,8 @@ export function BindexScreen({
                   ? 'Offline · changes are saved on this device'
                   : 'Connected to Bindex'}
             </Text>
-            {button('Server settings', () => router.push('/(auth)/server-setup'))}
-            {button('Sign out', () => void signOut())}
+            {button(Settings, 'Server settings', () => router.push('/(auth)/server-setup'))}
+            {button(LogOut, 'Sign out', () => void signOut())}
             <Text
               style={{
                 color: colors.accent,
@@ -544,12 +566,12 @@ export function BindexScreen({
             </Text>
             <Text style={{ color: colors.dim, fontSize: 13, lineHeight: 19 }}>
               Bindex helps you organize your home inventory, find items by bin, and keep your
-              inventory in sync with your self-hosted Payload server.
+              inventory in sync with your bindex.formable.app account or self-hosted server.
             </Text>
             <Text style={{ color: colors.dim, fontSize: 12, marginTop: 4 }}>
               Bindex · {Constants.expoConfig?.version ?? '0.1.0'}
             </Text>
-            {button('bindex.formable.app', () => {
+            {button(Globe, 'bindex.formable.app', () => {
               void Linking.openURL('https://bindex.formable.app').catch(() =>
                 Alert.alert('Could not open website', 'Please try again later.'),
               )
@@ -572,6 +594,9 @@ const s = StyleSheet.create({
   kicker: { fontSize: 10, letterSpacing: 1, fontFamily: 'monospace' },
   title: { fontSize: 28, fontWeight: '700', marginTop: 6 },
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 8,

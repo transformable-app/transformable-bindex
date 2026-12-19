@@ -1,3 +1,4 @@
+import { ArrowLeft, Plus, Printer, Save, Trash2 } from 'lucide-react-native'
 import React, { useState } from 'react'
 import {
   Alert,
@@ -45,7 +46,12 @@ export default function ContainerDetail() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <ScrollView contentContainerStyle={{ padding: 22 }}>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ color: colors.accent }}>‹ Back</Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <ArrowLeft size={18} color={colors.accent} accessible={false} />
+            <Text style={{ color: colors.accent }}>Back</Text>
+          </View>
         </TouchableOpacity>
         <View
           style={{
@@ -108,9 +114,14 @@ export default function ContainerDetail() {
             )
           }
         >
-          <Text style={{ color: colors.accent, paddingVertical: 12 }}>
-            {busy ? 'Saving…' : 'Save bin'}
-          </Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <Save size={18} color={colors.accent} accessible={false} />
+            <Text style={{ color: colors.accent, paddingVertical: 12 }}>
+              {busy ? 'Saving…' : 'Save bin'}
+            </Text>
+          </View>
         </TouchableOpacity>
         <TouchableOpacity
           disabled={busy}
@@ -133,7 +144,12 @@ export default function ContainerDetail() {
             )
           }
         >
-          <Text style={{ color: colors.ink, paddingVertical: 12 }}>Delete bin</Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <Trash2 size={18} color={colors.ink} accessible={false} />
+            <Text style={{ color: colors.ink, paddingVertical: 12 }}>Delete bin</Text>
+          </View>
         </TouchableOpacity>
         <Text style={{ color: colors.dim }}>
           {bin.room} · {bin.zoneLabel}
@@ -156,7 +172,17 @@ export default function ContainerDetail() {
               {item.name} · {item.quantity}
             </Text>
             <TouchableOpacity onPress={() => void removeItem(bin.id, item.id)}>
-              <Text style={{ color: colors.dim }}>Remove</Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+              >
+                <Trash2 size={18} color={colors.dim} accessible={false} />
+                <Text style={{ color: colors.dim }}>Remove</Text>
+              </View>
             </TouchableOpacity>
           </View>
         ))}
@@ -180,9 +206,16 @@ export default function ContainerDetail() {
           }}
           style={{ backgroundColor: colors.accent, padding: 14, borderRadius: 8, marginTop: 10 }}
         >
-          <Text style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}>
-            Add item
-          </Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <Plus size={18} color={colors.accentForeground} accessible={false} />
+            <Text
+              style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}
+            >
+              Add item
+            </Text>
+          </View>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => void printContainerLabels([bin])}
@@ -194,7 +227,12 @@ export default function ContainerDetail() {
             borderRadius: 8,
           }}
         >
-          <Text style={{ textAlign: 'center', color: colors.ink }}>Print label</Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <Printer size={18} color={colors.ink} accessible={false} />
+            <Text style={{ textAlign: 'center', color: colors.ink }}>Print label</Text>
+          </View>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

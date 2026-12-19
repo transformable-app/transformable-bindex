@@ -1,3 +1,4 @@
+import { ArrowLeft, Printer } from 'lucide-react-native'
 import { binLink } from '@web/lib/bindex/links'
 import React from 'react'
 import { SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native'
@@ -17,7 +18,12 @@ export default function Labels() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={{ flex: 1, padding: 20 }}>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ color: colors.accent }}>‹ Back</Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <ArrowLeft size={18} color={colors.accent} accessible={false} />
+            <Text style={{ color: colors.accent }}>Back</Text>
+          </View>
         </TouchableOpacity>
         <Text style={{ fontSize: 27, fontWeight: '700', color: colors.ink, marginVertical: 18 }}>
           Print labels
@@ -61,9 +67,16 @@ export default function Labels() {
           onPress={() => void printContainerLabels(data.containers)}
           style={{ padding: 15, backgroundColor: colors.accent, borderRadius: 9, marginTop: 12 }}
         >
-          <Text style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}>
-            Print label sheet
-          </Text>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          >
+            <Printer size={18} color={colors.accentForeground} accessible={false} />
+            <Text
+              style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}
+            >
+              Print label sheet
+            </Text>
+          </View>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

@@ -22,9 +22,26 @@ export default function Scan() {
   const [manual, setManual] = useState('')
   const [locked, setLocked] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [cameraEnabled, setCameraEnabled] = useState(true)
   const [foreground, setForeground] = useState(AppState.currentState === 'active')
   const unlockTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scanned = useRef(false)
+
+  const closeCamera = () => {
+    setCameraEnabled(false)
+    setLocked(false)
+    scanned.current = false
+    if (unlockTimer.current) clearTimeout(unlockTimer.current)
+    unlockTimer.current = null
+  }
+
+  const openCamera = async () => {
+    if (!permission?.granted) {
+      const result = await requestPermission()
+      if (!result.granted) return
+    }
+    setCameraEnabled(true)
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -81,8 +98,8 @@ export default function Scan() {
       >
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Close scanner and return home"
-          onPress={() => router.replace('/(tabs)')}
+          accessibilityLabel="Close camera"
+          onPress={closeCamera}
           style={{ alignSelf: 'flex-end', paddingHorizontal: 18, paddingVertical: 11, backgroundColor: colors.surface, borderRadius: 9, marginBottom: 12 }}
         >
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Close</Text>
@@ -90,7 +107,7 @@ export default function Scan() {
         <Text style={{ fontSize: 27, fontWeight: '700', color: colors.ink, marginBottom: 16 }}>
           Scan a label
         </Text>
-        {permission?.granted && focused && foreground ? (
+        {permission?.granted && cameraEnabled && focused && foreground ? (
           <View style={{ height: 360, borderRadius: 16, overflow: 'hidden' }}>
             <CameraView
               style={{ flex: 1 }}
@@ -128,11 +145,11 @@ export default function Scan() {
           </View>
         ) : (
           <TouchableOpacity
-            onPress={() => void requestPermission()}
+            onPress={() => void openCamera()}
             style={{ padding: 20, backgroundColor: colors.accent, borderRadius: 9 }}
           >
             <Text style={{ color: colors.accentForeground, textAlign: 'center' }}>
-              Allow camera access
+              {permission?.granted ? 'Open camera' : 'Allow camera access'}
             </Text>
           </TouchableOpacity>
         )}

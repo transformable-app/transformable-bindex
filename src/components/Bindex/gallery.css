@@ -57,3 +57,7 @@ html[data-theme='dark'] .bindex-shell {
 .room-list .scan-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
 .room-list .scan-form input { flex: 1 1 140px; min-width: 0; }
 .room-list > div > button { width: 100%; }
+
+/* Keep action icons aligned with their labels without affecting cards and filters. */
+:where(.bindex-shell button:has(> svg), .account-dialog button:has(> svg)) { display: inline-flex; align-items: center; gap: 8px; }
+.bindex-shell button > svg, .account-dialog button > svg { flex-shrink: 0; }

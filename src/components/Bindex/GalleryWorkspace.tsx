@@ -2,6 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
+  LogIn,
+  LogOut,
+  UserPlus,
+  RotateCw,
+  Save,
+  Trash2,
   Archive,
   Boxes,
   Check,
@@ -293,7 +299,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             <>
               <p role="alert">{error}</p>
               <button className="primary" onClick={() => location.reload()}>
-                Retry
+                <RotateCw size={17} aria-hidden="true" /> Retry
               </button>
             </>
           ) : (
@@ -313,15 +319,15 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         })
       }
     >
-      Sign out
+      <LogOut size={17} aria-hidden="true" /> Sign out
     </button>
   ) : (
     <>
       <button className="account-link" onClick={() => setPanel('login')}>
-        Sign in
+        <LogIn size={17} aria-hidden="true" /> Sign in
       </button>
       <button className="primary" onClick={() => setPanel('signup')}>
-        Sign up
+        <UserPlus size={17} aria-hidden="true" /> Sign up
       </button>
     </>
   )
@@ -373,7 +379,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 </p>
               </div>
               <button className="primary" onClick={() => setPanel('signup')}>
-                Create a free account
+                <UserPlus size={17} aria-hidden="true" /> Create a free account
               </button>
             </aside>
           )}
@@ -475,7 +481,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   required
                 />
                 <button className="primary" disabled={busy}>
-                  Add room
+                  <Plus size={17} aria-hidden="true" /> Add room
                 </button>
               </form>
               <div className="room-list">
@@ -508,7 +514,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                         }}
                       >
                         <input name="name" aria-label={`Rename ${r}`} defaultValue={r} required />
-                        <button disabled={busy}>Save room</button>
+                        <button disabled={busy}>
+                          <Save size={17} aria-hidden="true" /> Save room
+                        </button>
                         <button
                           type="button"
                           disabled={busy}
@@ -521,7 +529,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                               manageRoom(r, null)
                           }}
                         >
-                          Delete room
+                          <Trash2 size={17} aria-hidden="true" /> Delete room
                         </button>
                       </form>
                     )}
@@ -548,7 +556,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   onChange={(event) => setScanCode(event.target.value)}
                   placeholder="BX-4K9M"
                 />
-                <button className="primary">Find bin</button>
+                <button className="primary">
+                  <Search size={17} aria-hidden="true" /> Find bin
+                </button>
               </form>
             </div>
           )}
@@ -617,7 +627,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   ))}
                 </fieldset>
                 <button className="primary" disabled={busy}>
-                  Create list
+                  <Plus size={17} aria-hidden="true" /> Create list
                 </button>
               </form>
               {(showingSamples ? sampleLists : (snapshot?.checklists ?? [])).map((list) => (
@@ -640,7 +650,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                       defaultValue={list.title}
                       required
                     />
-                    <button disabled={busy}>Save title</button>
+                    <button disabled={busy}>
+                      <Save size={17} aria-hidden="true" /> Save title
+                    </button>
                   </form>
                   <button
                     disabled={busy}
@@ -649,7 +661,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                         manageList(list.id, null)
                     }}
                   >
-                    Delete list
+                    <Trash2 size={17} aria-hidden="true" /> Delete list
                   </button>
                   {!list.entries?.length && <p>No items added yet.</p>}
                   {(list.entries ?? []).map((entry, entryIndex) => {
@@ -712,7 +724,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                               defaultValue={entry.title ?? ''}
                               required
                             />
-                            <button disabled={busy}>Save item</button>
+                            <button disabled={busy}>
+                              <Save size={17} aria-hidden="true" /> Save item
+                            </button>
                           </form>
                         )}
                         <button
@@ -723,7 +737,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                             })
                           }
                         >
-                          Remove entry
+                          <Trash2 size={17} aria-hidden="true" /> Remove entry
                         </button>
                       </div>
                     ) : null
@@ -782,7 +796,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                           </option>
                         ))}
                     </select>
-                    <button disabled={busy}>Add to list</button>
+                    <button disabled={busy}>
+                      <Plus size={17} aria-hidden="true" /> Add to list
+                    </button>
                   </form>
                 </section>
               ))}
@@ -919,7 +935,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   defaultValue={selected.zone}
                 />
                 <button className="primary" disabled={busy}>
-                  Save bin
+                  <Save size={17} aria-hidden="true" /> Save bin
                 </button>
               </form>
             )}
@@ -935,7 +951,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                     })
                 }}
               >
-                Delete bin
+                <Trash2 size={17} aria-hidden="true" /> Delete bin
               </button>
             )}
             {error && <p role="alert">{error}</p>}
@@ -961,7 +977,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                           })
                         }
                       >
-                        Remove
+                        <Trash2 size={17} aria-hidden="true" /> Remove
                       </button>
                     </div>
                   ))}
@@ -981,7 +997,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 >
                   <input aria-label="Item name" name="item" placeholder="New item" required />
                   <button className="primary" disabled={busy}>
-                    Add item
+                    <Plus size={17} aria-hidden="true" /> Add item
                   </button>
                 </form>
               </>
@@ -1022,7 +1038,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                     setPanel('signup')
                   }}
                 >
-                  Create a free account
+                  <UserPlus size={17} aria-hidden="true" /> Create a free account
                 </button>{' '}
                 to save bins.
               </div>

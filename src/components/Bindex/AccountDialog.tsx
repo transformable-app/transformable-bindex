@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { LogIn, UserPlus, X } from 'lucide-react'
 import { api } from './account'
 
 export function AccountDialog({ signup, close }: { signup: boolean; close: () => void }) {
@@ -77,6 +77,11 @@ export function AccountDialog({ signup, close }: { signup: boolean; close: () =>
         </label>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy} className="primary">
+          {creating ? (
+            <UserPlus size={17} aria-hidden="true" />
+          ) : (
+            <LogIn size={17} aria-hidden="true" />
+          )}
           {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
         </button>
         <button
@@ -88,6 +93,11 @@ export function AccountDialog({ signup, close }: { signup: boolean; close: () =>
             setError('')
           }}
         >
+          {creating ? (
+            <LogIn size={17} aria-hidden="true" />
+          ) : (
+            <UserPlus size={17} aria-hidden="true" />
+          )}
           {creating ? 'Already have an account? Sign in' : 'Create a free account'}
         </button>
       </form>
