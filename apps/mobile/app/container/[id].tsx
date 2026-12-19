@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
+import { printContainerLabels } from '@/lib/printLabels'
 import { useTheme } from '@/theme/ThemeProvider'
 import { binIcon } from '@/lib/binIcon'
 
@@ -118,7 +119,7 @@ export default function ContainerDetail() {
           <Text style={{ color: 'white', textAlign: 'center', fontWeight: '700' }}>Add item</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => Alert.alert('Print label', `BX-${bin.code}\n${bin.name}\n${bin.room}`)}
+          onPress={() => void printContainerLabels([bin])}
           style={{
             padding: 14,
             marginTop: 12,

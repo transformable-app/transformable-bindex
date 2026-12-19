@@ -19,6 +19,7 @@ import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
 import { api, inventory, ref, homePath, type Account, type Inventory } from './account'
 import { generateCode } from '@/lib/bindex/codes'
+import { PrintLabel } from './PrintLabel'
 import type { Home as HomeDoc, Room, Checklist } from '@/payload-types'
 import { FREE_MAX_CONTAINERS } from '@/lib/bindex/pricing'
 import './gallery.css'
@@ -493,23 +494,28 @@ export function GalleryWorkspace() {
                   <Printer size={17} /> Print
                 </button>
               </div>
-              <div className="label-grid">
+              <div className={selected ? 'label-grid print-hide' : 'label-grid'}>
                 {bins.map((bin) => (
-                  <div className="print-label" key={bin.code}>
-                    <div className="fake-qr">
-                      ▦<small>▦ ▧</small>
-                    </div>
-                    <div>
-                      <b>BX-{bin.code}</b>
-                      <h3>{bin.name}</h3>
-                      <p>
-                        {bin.room} · {bin.zone}
-                      </p>
-                    </div>
-                  </div>
+                  <PrintLabel
+                    key={bin.code}
+                    code={bin.code}
+                    name={bin.name}
+                    room={bin.room}
+                    zone={bin.zone}
+                  />
                 ))}
               </div>
             </>
+          )}
+          {selected && (
+            <div className="label-grid print-only-sheet" data-testid="single-print-label">
+              <PrintLabel
+                code={selected.code}
+                name={selected.name}
+                room={selected.room}
+                zone={selected.zone}
+              />
+            </div>
           )}
         </section>
       </div>

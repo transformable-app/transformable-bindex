@@ -1,0 +1,42 @@
+'use client'
+
+import { formatCode } from '@/lib/bindex/codes'
+import { qrSvgPath } from '@/lib/bindex/qr'
+
+export type PrintLabelProps = {
+  code: string
+  name: string
+  room: string
+  zone?: string
+}
+
+export function QrCodeSvg({ value, className }: { value: string; className?: string }) {
+  const { viewBoxSize, path } = qrSvgPath(value, 2)
+  return (
+    <svg
+      className={className}
+      viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
+      shapeRendering="crispEdges"
+      role="img"
+      aria-label={`QR code for ${value}`}
+    >
+      <rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
+      <path d={path} fill="#17251e" />
+    </svg>
+  )
+}
+
+export function PrintLabel({ code, name, room, zone }: PrintLabelProps) {
+  const labelCode = formatCode(code)
+  const location = zone ? `${room} · ${zone}` : room
+  return (
+    <div className="print-label">
+      <QrCodeSvg value={labelCode} className="label-qr" />
+      <div>
+        <b>{labelCode}</b>
+        <h3>{name}</h3>
+        <p>{location}</p>
+      </div>
+    </div>
+  )
+}

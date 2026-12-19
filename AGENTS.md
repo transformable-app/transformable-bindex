@@ -87,6 +87,14 @@ export default buildConfig({
 
 - Firecrawl scrape timeouts (`BUSINESS_PROFILE_FIRECRAWL_TIMEOUT_MS` and the admin `firecrawlTimeoutMs` override) may be set as high as 15 minutes (`900000` ms).
 
+### Mobile app (`apps/mobile`) & iOS Simulator
+
+- **Standalone package**: `apps/mobile` is excluded from `pnpm-workspace.yaml` and uses its own `apps/mobile/pnpm-lock.yaml` and `apps/mobile/node_modules`. Run mobile commands from `apps/mobile` (or with `pnpm --dir apps/mobile ...`).
+- **Xcode naming**: `apps/mobile/ios/` uses the legacy `Trellis.xcworkspace` and `Trellis.xcodeproj` filenames, while the scheme and product are `Bindex` (`Bindex.app`, bundle ID `app.transformable.bindex`).
+- **Xcode 27 / Pods workarounds**: `apps/mobile/ios/Podfile` (and `apps/mobile/plugins/withBindexFmt.js` for `fmt`) patches `fmt/include/fmt/base.h` (`consteval` under C++20) and clamps Pod targets' `IPHONEOS_DEPLOYMENT_TARGET` to at least `15.1` so Xcode 27.x accepts older Pod resource bundles. Run `pod install` in `apps/mobile/ios` after Podfile or native dependency changes (and re-check `Podfile` if `expo prebuild --clean` regenerates it).
+- **Xcode CLI / Device Hub**: `pnpm --dir apps/mobile ios:sim` (`apps/mobile/scripts/run-ios-simulator.sh`) builds `Trellis.xcworkspace` (`-scheme Bindex`) with `xcodebuild`, auto-targets an already-booted simulator (such as one open in T3 Device Hub) or boots one via `simctl`, and installs/launches `app.transformable.bindex`. Supports `SIM_UDID`, `SIM_DEVICE`, `DEVICE_HUB=1`, `BUILD_ONLY=1`, and `INSTALL_ONLY=1`.
+- **Metro & API in dev**: `Debug` builds load JS from Metro (`RCT_METRO_PORT=8081 pnpm --dir apps/mobile exec expo start --dev-client --port 8081`) and default `API_ORIGIN` in `__DEV__` (`apps/mobile/src/lib/api.ts`) to `http://localhost:3000` (`pnpm dev` from repo root). Note that sandboxed agent shells without socket/CoreSimulator access cannot bind Metro ports (`freeport-async` hits `ERR_SOCKET_BAD_PORT` `65536`) or invoke `simctl` / Device Hub.
+
 ## Collections
 
 ### Basic Collection
@@ -1058,14 +1066,78 @@ export const myPlugin =
 
 ## Mobile iOS Simulator Build (Command Line)
 
-- The Expo app is in `apps/mobile`; its bundle ID is `app.transformable.bindex` and scheme is `bindex://`.
-- Regenerate app assets from `assets/bindex-mark.svg` and `assets/bindex-adaptive.svg` before prebuild/build:
+- The Expo app is in `apps/mobile`. Native iOS uses workspace `ios/Trellis.xcworkspace` (legacy Trellis name), Xcode scheme **Bindex**, bundle ID `app.transformable.bindex`, URL scheme `bindex://`. In dev the app defaults to `http://localhost:3000` for the Payload API — run `pnpm dev` at the repo root in another terminal when testing against a local backend.
+- **Default:** `pnpm ios` runs `expo run:ios` (pod install when needed, native build, Simulator). Use a normal Mac terminal or T3 with host access to CoreSimulator; the restricted agent sandbox cannot bind Metro ports or talk to Simulator services reliably.
+- Regenerate app assets from `assets/bindex-mark.svg` and `assets/bindex-adaptive.svg` before prebuild or when icons change:
 
   ```sh
   cd apps/mobile
   pnpm generate:icons
   pnpm exec expo prebuild --platform ios
   ```
+
+- After `prebuild` or Pod dependency changes, refresh CocoaPods:
+
+  ```sh
+  cd apps/mobile/ios
+  pod install
+  ```
+
+  The Podfile `post_install` hook bumps every Pods target to at least iOS **15.1** (required for Xcode 27.3 simulator SDK) and patches `fmt` for Xcode 27 C++20 consteval issues. Re-run `pod install` after editing the Podfile; the same fmt patch is also applied via `plugins/withBindexFmt.js` on future prebuilds.
+
+- **Recommended CLI path (no Expo build CLI):** `pnpm ios:sim` runs `scripts/run-ios-simulator.sh` — `xcodebuild` then `xcrun simctl` install/launch.
+
+  ```sh
+  cd apps/mobile
+  pnpm ios:sim
+  ```
+
+  Simulator selection, in order: explicit `SIM_UDID`, any **already booted** simulator (e.g. one opened in **T3 Device Hub**), then first available iPhone (or `SIM_DEVICE="iPhone 16 Pro"`). For Device Hub, boot the sim in T3 first, or pass its UDID:
+
+  ```sh
+  DEVICE_HUB=1 pnpm ios:sim
+  SIM_UDID='<udid>' DEVICE_HUB=1 pnpm ios:sim   # skips opening Simulator.app
+  ```
+
+  Build-only or reinstall without recompiling:
+
+  ```sh
+  BUILD_ONLY=1 pnpm ios:sim
+  INSTALL_ONLY=1 pnpm ios:sim
+  ```
+
+- **Manual `xcodebuild` + `simctl`** (same as the script). Build for a generic simulator; output under `ios/build/DerivedData`:
+
+  ```sh
+  cd apps/mobile/ios
+  xcodebuild \
+    -workspace Trellis.xcworkspace \
+    -scheme Bindex \
+    -configuration Debug \
+    -sdk iphonesimulator \
+    -destination 'generic/platform=iOS Simulator' \
+    -derivedDataPath ./build/DerivedData \
+    build
+  ```
+
+  Install and launch on the booted simulator (`booted` or a specific UDID):
+
+  ```sh
+  APP=./build/DerivedData/Build/Products/Debug-iphonesimulator/Bindex.app
+  xcrun simctl install booted "$APP"
+  xcrun simctl launch booted app.transformable.bindex
+  ```
+
+- **Metro (debug builds):** Debug simulator builds load JavaScript from Metro. After the native app is installed, in another terminal:
+
+  ```sh
+  cd apps/mobile
+  RCT_METRO_PORT=8081 pnpm exec expo start --dev-client --port 8081
+  ```
+
+  Confirm bundler health at `http://127.0.0.1:8081/status`. For a simulator build that does not depend on Metro, build with `-configuration Release` and install from `Release-iphonesimulator/Bindex.app` (embeds the production bundle).
+
+- **Sandbox / Device Hub:** `simctl` and `xcodebuild` need host access to CoreSimulator and Xcode DerivedData. Device Hub MCP (`device_open`, etc.) is for showing the sim in T3; the CLI path still works when a sim is booted locally, including sims started from Device Hub. If Xcode reports workspace or CoreSimulator connection errors, rerun from a non-sandboxed terminal.
 
 ## Additional Context Files
 

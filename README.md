@@ -33,7 +33,27 @@ Open `http://localhost:3000` for Bindex and `http://localhost:3000/admin` to cre
 
 ## Mobile workspace
 
-The repository includes `apps/mobile`. Its setup and completeness depend on the current app configuration; inspect that workspace's package scripts and Expo configuration before building or shipping it.
+The repository includes `apps/mobile` (standalone Expo / React Native app; not in `pnpm-workspace.yaml`). Its setup and completeness depend on the current app configuration; inspect that workspace's package scripts and Expo configuration before building or shipping it.
+
+### Running on iOS Simulator (Xcode CLI / Device Hub)
+
+```sh
+# 1. Install mobile JS dependencies and CocoaPods
+cd apps/mobile
+pnpm install
+cd ios && pod install && cd ..
+
+# 2. Build, install, and launch on a booted simulator (e.g. Device Hub) or default iPhone
+pnpm ios:sim
+```
+
+- `apps/mobile/scripts/run-ios-simulator.sh` builds `ios/Trellis.xcworkspace` (scheme `Bindex`, bundle ID `app.transformable.bindex`) via `xcodebuild` and deploys with `xcrun simctl`. Override with `SIM_UDID=<udid>`, `SIM_DEVICE="iPhone 16"`, `DEVICE_HUB=1`, `BUILD_ONLY=1`, or `INSTALL_ONLY=1`.
+- `Debug` builds connect to Metro on `:8081`:
+  ```sh
+  RCT_METRO_PORT=8081 pnpm exec expo start --dev-client --port 8081
+  ```
+- Keep the web/API server running from the repo root (`pnpm dev`) when testing sign-in and sync; dev builds default `API_ORIGIN` to `http://localhost:3000` (see `apps/mobile/src/lib/api.ts`).
+- `apps/mobile/ios/Podfile` clamps Pod `IPHONEOS_DEPLOYMENT_TARGET` to `>= 15.1` and disables `fmt` C++20 `consteval` for Xcode 27 compatibility; re-run `pod install` after native or Podfile updates.
 
 ## Development commands
 
