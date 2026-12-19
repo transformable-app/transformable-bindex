@@ -16,11 +16,25 @@ import { binIcon } from '@/lib/binIcon'
 
 export default function ContainerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { data, addItem, removeItem, renameBin } = useInventory()
+  const { data, addItem, removeItem, updateBin, deleteBin } = useInventory()
   const { colors } = useTheme()
   const [name, setName] = useState('')
   const bin = data.containers.find((b) => b.id === id)
   const [draft, setDraft] = useState<string | null>(null)
+  const [roomId, setRoomId] = useState<string | null>(null)
+  const [zone, setZone] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const perform = async (action: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await action()
+    } catch (e) {
+      Alert.alert('Could not save bin', e instanceof Error ? e.message : 'Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
   if (!bin)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper, padding: 24 }}>
@@ -61,15 +75,65 @@ export default function ContainerDetail() {
             borderRadius: 8,
           }}
         />
+        <Text style={{ color: colors.ink, marginTop: 12 }}>Room</Text>
+        {[{ id: '', name: 'Unassigned' }, ...data.rooms].map((room) => (
+          <TouchableOpacity
+            key={room.id}
+            onPress={() => setRoomId(room.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: (roomId ?? bin.roomId ?? '') === room.id }}
+          >
+            <Text style={{ color: colors.accent, padding: 10 }}>
+              {(roomId ?? bin.roomId ?? '') === room.id ? '● ' : '○ '}
+              {room.name}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        <TextInput
+          accessibilityLabel="Bin location"
+          value={zone ?? bin.zoneLabel}
+          onChangeText={setZone}
+          placeholder="Location within room"
+          style={{ color: colors.ink, padding: 12, borderWidth: 1, borderColor: colors.rule }}
+        />
         <TouchableOpacity
-          onPress={() => {
-            if (draft?.trim())
-              void renameBin(bin.id, draft.trim())
-                .then(() => setDraft(null))
-                .catch((e) => Alert.alert(e.message))
-          }}
+          disabled={busy}
+          onPress={() =>
+            void perform(() =>
+              updateBin(bin.id, {
+                name: draft ?? bin.name,
+                room: roomId ?? bin.roomId ?? '',
+                zoneLabel: zone ?? bin.zoneLabel,
+              }),
+            )
+          }
         >
-          <Text style={{ color: colors.accent, paddingVertical: 12 }}>Rename bin</Text>
+          <Text style={{ color: colors.accent, paddingVertical: 12 }}>
+            {busy ? 'Saving…' : 'Save bin'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          disabled={busy}
+          onPress={() =>
+            Alert.alert(
+              'Delete bin?',
+              'This permanently removes this bin, its items, and its checklist entries.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete',
+                  style: 'destructive',
+                  onPress: () =>
+                    void perform(async () => {
+                      await deleteBin(bin.id)
+                      router.back()
+                    }),
+                },
+              ],
+            )
+          }
+        >
+          <Text style={{ color: colors.ink, paddingVertical: 12 }}>Delete bin</Text>
         </TouchableOpacity>
         <Text style={{ color: colors.dim }}>
           {bin.room} · {bin.zoneLabel}
@@ -116,7 +180,9 @@ export default function ContainerDetail() {
           }}
           style={{ backgroundColor: colors.accent, padding: 14, borderRadius: 8, marginTop: 10 }}
         >
-          <Text style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}>Add item</Text>
+          <Text style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}>
+            Add item
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => void printContainerLabels([bin])}

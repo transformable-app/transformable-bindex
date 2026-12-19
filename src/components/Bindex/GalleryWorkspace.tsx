@@ -68,7 +68,13 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Bin | null>(null)
   const [adding, setAdding] = useState(false)
-  const [checked, setChecked] = useState<string[]>([])
+  const [sampleLists, setSampleLists] = useState<
+    {
+      id: string
+      title: string
+      entries: { container?: string; title?: string | null; checked: boolean }[]
+    }[]
+  >([])
   const [scanCode, setScanCode] = useState('')
   const [user, setUser] = useState<Account | null | undefined>()
   const [panel, setPanel] = useState<'signup' | 'login' | null>(null)
@@ -79,9 +85,10 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   const showingSamples = !user
   const atLimit = limit !== null && bins.length >= limit
   const activeBin = snapshot?.containers.find((b) => b.code === selected?.code)
+  const [sampleRooms, setSampleRooms] = useState(demoRooms)
   const savedRooms = snapshot?.rooms.map((r) => r.name) ?? []
   const rooms = showingSamples
-    ? [...new Set([...savedRooms, ...demoRooms, ...bins.map((b) => b.room)])]
+    ? [...new Set([...savedRooms, ...sampleRooms, ...bins.map((b) => b.room)])]
     : savedRooms
   const homeName = snapshot?.home.name ?? 'My Home'
   function showInventory(next: Inventory | null) {
@@ -89,7 +96,6 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     const containers = next?.containers ?? []
     if (!containers.length) {
       setBins([])
-      setChecked([])
       return
     }
     setBins(
@@ -99,17 +105,12 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         zone: b.zoneLabel ?? '',
         color: b.colorHex || '#317863',
         icon: demoContainers.find((sample) => sample.code === b.code)?.icon ?? '▦',
-        room: next?.rooms.find((r) => r.id === ref(b.room))?.name ?? '',
+        room: next?.rooms.find((r) => r.id === ref(b.room ?? ''))?.name ?? 'Unassigned',
         items: next?.items.filter((i) => ref(i.container) === b.id).map((i) => i.name) ?? [],
       })),
     )
-    const entries = next?.checklists[0]?.entries ?? []
-    setChecked(
-      containers
-        .filter((b) => entries.some((e) => ref(e.container) === b.id && e.checked))
-        .map((b) => b.code),
-    )
   }
+
   useEffect(() => {
     let active = true
     async function load() {
@@ -154,24 +155,49 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
       setBusy(false)
     }
   }
-  function toggle(bin: Bin) {
-    const done = checked.includes(bin.code)
-    if (showingSamples) {
-      setChecked(done ? checked.filter((c) => c !== bin.code) : [...checked, bin.code])
-      return
-    }
-    const target = snapshot?.containers.find((b) => b.code === bin.code)
-    if (!snapshot || !target) return
+  function manageRoom(name: string, next: string | null) {
     void save(async () => {
-      const list =
-        snapshot.checklists[0] ??
-        (await api<Checklist>(homePath(snapshot.home.id) + '/checklists', {}))
-      const entries = (list.entries ?? []).map((e) => ({ ...e, container: ref(e.container) }))
-      const entry = entries.find((e) => e.container === target.id)
-      if (entry) entry.checked = !done
-      else entries.push({ container: target.id, checked: true })
-      await api('mobile/v1/checklists/' + list.id, { entries }, 'PATCH')
-      showInventory(await inventory())
+      if (showingSamples) {
+        setSampleRooms((rs) =>
+          next === null
+            ? rs.filter((r) => r !== name)
+            : name
+              ? rs.map((r) => (r === name ? next : r))
+              : [...rs, next],
+        )
+        setBins((bs) => bs.map((b) => (b.room === name ? { ...b, room: next ?? 'Unassigned' } : b)))
+      } else {
+        const location = snapshot?.rooms.find((r) => r.name === name)
+        if (!name && next) await api(homePath(snapshot!.home.id) + '/rooms', { name: next })
+        else if (location)
+          await api(
+            'mobile/v1/rooms/' + location.id,
+            next ? { name: next } : undefined,
+            next ? 'PATCH' : 'DELETE',
+          )
+        showInventory(await inventory())
+      }
+      setRoom('All rooms')
+    })
+  }
+  function manageList(
+    id: string,
+    change: {
+      title?: string
+      entries?: { container?: string; title?: string | null; checked: boolean }[]
+    } | null,
+  ) {
+    void save(async () => {
+      if (showingSamples)
+        setSampleLists((lists) =>
+          change
+            ? lists.map((list) => (list.id === id ? { ...list, ...change } : list))
+            : lists.filter((list) => list.id !== id),
+        )
+      else {
+        await api('mobile/v1/checklists/' + id, change ?? undefined, change ? 'PATCH' : 'DELETE')
+        showInventory(await inventory())
+      }
     })
   }
   const filtered = useMemo(
@@ -430,23 +456,76 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   <p>Browse containers by where they live.</p>
                 </div>
               </div>
+              <form
+                className="scan-form"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const form = event.currentTarget
+                  const name = String(new FormData(form).get('name') ?? '').trim()
+                  if (name) {
+                    manageRoom('', name)
+                    form.reset()
+                  }
+                }}
+              >
+                <input
+                  name="name"
+                  aria-label="New room name"
+                  placeholder="New room name"
+                  required
+                />
+                <button className="primary" disabled={busy}>
+                  Add room
+                </button>
+              </form>
               <div className="room-list">
                 {rooms.map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => {
-                      setRoom(r)
-                      setTab('Home')
-                    }}
-                  >
-                    <span>
-                      <MapPin size={18} />
-                      {r}
-                    </span>
-                    <span>
-                      {bins.filter((bin) => bin.room === r).length} bins <ChevronRight size={17} />
-                    </span>
-                  </button>
+                  <div key={r}>
+                    <button
+                      onClick={() => {
+                        setRoom(r)
+                        setTab('Home')
+                      }}
+                    >
+                      <span>
+                        <MapPin size={18} />
+                        {r}
+                      </span>
+                      <span>
+                        {bins.filter((bin) => bin.room === r).length} bins{' '}
+                        <ChevronRight size={17} />
+                      </span>
+                    </button>
+                    {r !== 'Unassigned' && (
+                      <form
+                        className="scan-form"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          const name = String(
+                            new FormData(event.currentTarget).get('name') ?? '',
+                          ).trim()
+                          if (name) manageRoom(r, name)
+                        }}
+                      >
+                        <input name="name" aria-label={`Rename ${r}`} defaultValue={r} required />
+                        <button disabled={busy}>Save room</button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                'Delete this room? Its bins and items will be kept under Unassigned.',
+                              )
+                            )
+                              manageRoom(r, null)
+                          }}
+                        >
+                          Delete room
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 ))}
               </div>
             </>
@@ -477,28 +556,236 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             <>
               <div className="title-row">
                 <div>
-                  <h1>Pack for the move</h1>
-                  <p>
-                    {checked.length} of {bins.length} containers packed
-                  </p>
+                  <h1>Checklists</h1>
+                  <p>Create a list and choose bins to track.</p>
                 </div>
               </div>
-              <div className="progress">
-                <span style={{ width: `${(checked.length / Math.max(1, bins.length)) * 100}%` }} />
-              </div>
-              <div className="room-list checklist">
-                {bins.map((bin) => (
-                  <button key={bin.code} onClick={() => toggle(bin)}>
-                    <span>
-                      <i className={checked.includes(bin.code) ? 'tick checked' : 'tick'}>
-                        {checked.includes(bin.code) && <Check size={14} />}
-                      </i>
-                      <b>{bin.name}</b>
-                    </span>
-                    <small>{bin.room}</small>
+              <form
+                className="add-form"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const form = event.currentTarget
+                  const values = new FormData(form)
+                  const title = String(values.get('title') ?? '').trim()
+                  if (!title || busy) return
+                  const entries: { container?: string; title?: string | null; checked: boolean }[] =
+                    values
+                      .getAll('bins')
+                      .map((value) => ({ container: String(value), checked: false }))
+                  entries.push(
+                    ...String(values.get('items') ?? '')
+                      .split('\n')
+                      .map((title) => title.trim())
+                      .filter(Boolean)
+                      .map((title) => ({ title, checked: false })),
+                  )
+                  void save(async () => {
+                    if (showingSamples)
+                      setSampleLists((lists) => [
+                        ...lists,
+                        { id: `list-${Date.now()}`, title, entries },
+                      ])
+                    else if (snapshot) {
+                      await api(homePath(snapshot.home.id) + '/checklists', { title, entries })
+                      showInventory(await inventory())
+                    }
+                    form.reset()
+                  })
+                }}
+              >
+                <label>
+                  List name
+                  <input name="title" required placeholder="New list name" />
+                </label>
+                <label>
+                  Custom items
+                  <textarea name="items" placeholder="One item per line" />
+                </label>
+                <fieldset>
+                  <legend>Choose bins (optional)</legend>
+                  {bins.map((bin) => (
+                    <label key={bin.code}>
+                      <input
+                        type="checkbox"
+                        name="bins"
+                        value={
+                          snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
+                        }
+                      />
+                      {bin.name}
+                    </label>
+                  ))}
+                </fieldset>
+                <button className="primary" disabled={busy}>
+                  Create list
+                </button>
+              </form>
+              {(showingSamples ? sampleLists : (snapshot?.checklists ?? [])).map((list) => (
+                <section key={list.id} className="room-list checklist">
+                  <h2>{list.title}</h2>
+                  <form
+                    className="scan-form"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const title = String(
+                        new FormData(event.currentTarget).get('title') ?? '',
+                      ).trim()
+                      if (title && !busy) manageList(list.id, { title })
+                    }}
+                  >
+                    <input
+                      key={list.title}
+                      name="title"
+                      aria-label="List title"
+                      defaultValue={list.title}
+                      required
+                    />
+                    <button disabled={busy}>Save title</button>
+                  </form>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(`Delete “${list.title}”? Inventory bins will be kept.`))
+                        manageList(list.id, null)
+                    }}
+                  >
+                    Delete list
                   </button>
-                ))}
-              </div>
+                  {!list.entries?.length && <p>No items added yet.</p>}
+                  {(list.entries ?? []).map((entry, entryIndex) => {
+                    const id = entry.container ? ref(entry.container) : ''
+                    const bin = bins.find(
+                      (b) =>
+                        (snapshot?.containers.find((c) => c.code === b.code)?.id ?? b.code) === id,
+                    )
+                    const normalized = (list.entries ?? []).map((e) => ({
+                      ...e,
+                      container: e.container ? ref(e.container) : undefined,
+                      checked: Boolean(e.checked),
+                    }))
+                    return bin || entry.title ? (
+                      <div key={entryIndex}>
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            void save(async () => {
+                              const entries = (list.entries ?? []).map((e, index) => ({
+                                ...e,
+                                container: e.container ? ref(e.container) : undefined,
+                                checked: index === entryIndex ? !e.checked : Boolean(e.checked),
+                              }))
+                              if (showingSamples)
+                                setSampleLists((lists) =>
+                                  lists.map((l) => (l.id === list.id ? { ...l, entries } : l)),
+                                )
+                              else {
+                                await api('mobile/v1/checklists/' + list.id, { entries }, 'PATCH')
+                                showInventory(await inventory())
+                              }
+                            })
+                          }
+                        >
+                          <span>
+                            {entry.checked ? '✓' : '○'} {bin?.name ?? entry.title}
+                          </span>
+                        </button>
+                        {!entry.container && (
+                          <form
+                            className="scan-form"
+                            onSubmit={(event) => {
+                              event.preventDefault()
+                              const title = String(
+                                new FormData(event.currentTarget).get('title') ?? '',
+                              ).trim()
+                              if (title && !busy)
+                                manageList(list.id, {
+                                  entries: normalized.map((e, i) =>
+                                    i === entryIndex ? { ...e, title } : e,
+                                  ),
+                                })
+                            }}
+                          >
+                            <input
+                              key={entry.title}
+                              name="title"
+                              aria-label="Item title"
+                              defaultValue={entry.title ?? ''}
+                              required
+                            />
+                            <button disabled={busy}>Save item</button>
+                          </form>
+                        )}
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            manageList(list.id, {
+                              entries: normalized.filter((_, i) => i !== entryIndex),
+                            })
+                          }
+                        >
+                          Remove entry
+                        </button>
+                      </div>
+                    ) : null
+                  })}
+                  <form
+                    className="scan-form"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const form = event.currentTarget
+                      const values = new FormData(form)
+                      const id = String(values.get('bin') ?? '')
+                      const title = String(values.get('item') ?? '').trim()
+                      if ((!id && !title) || busy) return
+                      const entries = [
+                        ...(list.entries ?? []).map((e) => ({
+                          ...e,
+                          container: e.container ? ref(e.container) : undefined,
+                          checked: Boolean(e.checked),
+                        })),
+                        ...(id ? [{ container: id, checked: false }] : []),
+                        ...(title ? [{ title, checked: false }] : []),
+                      ]
+                      void save(async () => {
+                        if (showingSamples)
+                          setSampleLists((lists) =>
+                            lists.map((l) => (l.id === list.id ? { ...l, entries } : l)),
+                          )
+                        else {
+                          await api('mobile/v1/checklists/' + list.id, { entries }, 'PATCH')
+                          showInventory(await inventory())
+                        }
+                      })
+                    }}
+                  >
+                    <input name="item" aria-label="Custom item" placeholder="Custom item" />
+                    <select name="bin" aria-label="Bin to add">
+                      <option value="">Choose a bin</option>
+                      {bins
+                        .filter(
+                          (bin) =>
+                            !(list.entries ?? []).some(
+                              (e) =>
+                                (e.container ? ref(e.container) : '') ===
+                                (snapshot?.containers.find((b) => b.code === bin.code)?.id ??
+                                  bin.code),
+                            ),
+                        )
+                        .map((bin) => (
+                          <option
+                            key={bin.code}
+                            value={
+                              snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
+                            }
+                          >
+                            {bin.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button disabled={busy}>Add to list</button>
+                  </form>
+                </section>
+              ))}
             </>
           )}
           {tab === 'Settings' && (
@@ -596,23 +883,60 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             <h2>{selected.name}</h2>
             {activeBin && (
               <form
-                className="scan-form"
+                className="scan-form bin-edit-form"
                 onSubmit={(event) => {
                   event.preventDefault()
                   const name = String(new FormData(event.currentTarget).get('name')).trim()
                   if (!name) return
+                  const form = new FormData(event.currentTarget)
                   void save(async () => {
-                    await api('containers/' + activeBin.id, { name }, 'PATCH')
+                    await api(
+                      'mobile/v1/containers/' + activeBin.id,
+                      {
+                        name,
+                        room: String(form.get('room') || '') || null,
+                        zoneLabel: String(form.get('zoneLabel') || ''),
+                      },
+                      'PATCH',
+                    )
                     showInventory(await inventory())
                     setSelected(null)
                   })
                 }}
               >
                 <input aria-label="Bin name" name="name" defaultValue={selected.name} required />
+                <select name="room" aria-label="Bin room" defaultValue={ref(activeBin.room ?? '')}>
+                  <option value="">Unassigned</option>
+                  {snapshot?.rooms.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  name="zoneLabel"
+                  aria-label="Location within room"
+                  defaultValue={selected.zone}
+                />
                 <button className="primary" disabled={busy}>
-                  Rename
+                  Save bin
                 </button>
               </form>
+            )}
+            {activeBin && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm('Delete this bin, all its items, and its checklist entries?'))
+                    void save(async () => {
+                      await api('mobile/v1/containers/' + activeBin.id, undefined, 'DELETE')
+                      showInventory(await inventory())
+                      setSelected(null)
+                    })
+                }}
+              >
+                Delete bin
+              </button>
             )}
             {error && <p role="alert">{error}</p>}
             <p>

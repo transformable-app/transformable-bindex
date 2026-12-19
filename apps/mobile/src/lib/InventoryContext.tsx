@@ -35,7 +35,7 @@ type Inventory = {
   checklists: Array<{
     id: string
     title: string
-    entries: Array<{ container: string; checked: boolean }>
+    entries: Array<{ container?: string; title?: string; checked: boolean }>
   }>
 }
 const empty: Inventory = {
@@ -63,6 +63,10 @@ const sample: Inventory = {
   checklists: [{ id: 'demo-checklist', title: 'Pack for the move', entries: [] }],
 }
 type Ctx = {
+  updateBin: (id: string, input: { name: string; room: string; zoneLabel: string }) => Promise<void>
+  deleteBin: (id: string) => Promise<void>
+  renameRoom: (id: string, name: string) => Promise<void>
+  deleteRoom: (id: string) => Promise<void>
   renameBin: (id: string, name: string) => Promise<void>
   data: Inventory
   loading: boolean
@@ -70,7 +74,15 @@ type Ctx = {
   refresh: () => Promise<void>
   addBin: (input: { name: string; room: string; zoneLabel: string; items: string }) => Promise<void>
   addRoom: (name: string) => Promise<void>
-  toggle: (code: string) => Promise<void>
+  addList: (title: string, bins: string[], customItems?: string[]) => Promise<void>
+  renameList: (listId: string, title: string) => Promise<void>
+  deleteList: (listId: string) => Promise<void>
+  addCustomItem: (listId: string, title: string) => Promise<void>
+  updateCustomItem: (listId: string, index: number, title: string) => Promise<void>
+  removeEntry: (listId: string, index: number) => Promise<void>
+  toggleEntry: (listId: string, index: number) => Promise<void>
+  addToList: (listId: string, binId: string) => Promise<void>
+  toggle: (code: string, listId?: string) => Promise<void>
   addItem: (containerId: string, name: string) => Promise<void>
   removeItem: (containerId: string, itemId: string) => Promise<void>
 }
@@ -96,7 +108,17 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       })
-      if (!response.ok) throw new Error(`Bindex API ${response.status}`)
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        throw Object.assign(
+          new Error(
+            body?.error?.message ??
+              body?.message ??
+              (typeof body?.error === 'string' ? body.error : `Bindex API ${response.status}`),
+          ),
+          { status: response.status },
+        )
+      }
       return response.json()
     },
     [origin, token],
@@ -106,7 +128,11 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       try {
         return await request(path, method, body)
       } catch (error) {
-        if (!isDemoMode && session?.id) {
+        if (
+          !isDemoMode &&
+          session?.id &&
+          !(error && typeof error === 'object' && 'status' in error)
+        ) {
           await offlineQueue.enqueue(`bindex:${session.id}`, {
             kind: 'bindex_request',
             payload: { path, method, body, localId },
@@ -138,17 +164,13 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         })
         home = created.doc ?? created
       }
-      let snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
-      if (!snapshot.checklists?.length) {
-        await request(`/api/mobile/v1/homes/${home.id}/checklists`, 'POST', {})
-        snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
-      }
+      const snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
       const rooms = (snapshot.rooms ?? []).map((r: any) => ({ id: rel(r.id), name: r.name }))
       const bins = (snapshot.containers ?? []).map((b: any) => ({
         id: rel(b.id),
         code: b.code,
         name: b.name,
-        room: rooms.find((r: Room) => r.id === rel(b.room))?.name ?? 'Room',
+        room: rooms.find((r: Room) => r.id === rel(b.room))?.name ?? 'Unassigned',
         roomId: rel(b.room),
         zoneLabel: b.zoneLabel ?? '',
         colorHex: b.colorHex ?? '#317863',
@@ -164,7 +186,10 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         containers: bins,
         checklists: (snapshot.checklists ?? []).map((list: Inventory['checklists'][number]) => ({
           ...list,
-          entries: (list.entries ?? []).map((e) => ({ ...e, container: rel(e.container) })),
+          entries: (list.entries ?? []).map((e) => ({
+            ...e,
+            container: e.container ? rel(e.container) : undefined,
+          })),
         })),
       }
       setData(next)
@@ -201,16 +226,92 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       }
     })
   }, [refresh, isDemoMode, session, offline, request])
+  useEffect(() => {
+    if (!loading && session?.id && data.home.id && !isDemoMode)
+      void cacheStorage.set(cacheKeys.inventory(`bindex:${session.id}`), data)
+  }, [data, loading, session?.id, isDemoMode])
+  const updateBin = useCallback(
+    async (id: string, input: { name: string; room: string; zoneLabel: string }) => {
+      if (!input.name.trim()) throw new Error('Enter a bin name.')
+      const room = data.rooms.find((r) => r.id === input.room)
+      if (!isDemoMode)
+        await request(`/api/mobile/v1/containers/${id}`, 'PATCH', {
+          ...input,
+          name: input.name.trim(),
+          room: room?.id ?? null,
+        })
+      setData((d) => ({
+        ...d,
+        containers: d.containers.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                name: input.name.trim(),
+                room: room?.name ?? 'Unassigned',
+                roomId: room?.id,
+                zoneLabel: input.zoneLabel,
+              }
+            : b,
+        ),
+      }))
+    },
+    [data.rooms, isDemoMode, request],
+  )
+  const deleteBin = useCallback(
+    async (id: string) => {
+      if (!isDemoMode) await request(`/api/mobile/v1/containers/${id}`, 'DELETE')
+      setData((d) => ({
+        ...d,
+        containers: d.containers.filter((b) => b.id !== id),
+        checklists: d.checklists.map((l) => ({
+          ...l,
+          entries: l.entries.filter((e) => e.container !== id),
+        })),
+      }))
+    },
+    [isDemoMode, request],
+  )
+  const renameRoom = useCallback(
+    async (id: string, name: string) => {
+      if (!name.trim()) throw new Error('Enter a room name.')
+      if (!isDemoMode) await request(`/api/mobile/v1/rooms/${id}`, 'PATCH', { name: name.trim() })
+      setData((d) => ({
+        ...d,
+        rooms: d.rooms.map((r) => (r.id === id ? { ...r, name: name.trim() } : r)),
+        containers: d.containers.map((b) => (b.roomId === id ? { ...b, room: name.trim() } : b)),
+      }))
+    },
+    [isDemoMode, request],
+  )
+  const deleteRoom = useCallback(
+    async (id: string) => {
+      if (!isDemoMode) await request(`/api/mobile/v1/rooms/${id}`, 'DELETE')
+      setData((d) => ({
+        ...d,
+        rooms: d.rooms.filter((r) => r.id !== id),
+        containers: d.containers.map((b) =>
+          b.roomId === id ? { ...b, roomId: undefined, room: 'Unassigned' } : b,
+        ),
+      }))
+    },
+    [isDemoMode, request],
+  )
   const addRoom = useCallback(
     async (name: string) => {
       if (isDemoMode) {
         setData((d) => ({ ...d, rooms: [...d.rooms, { id: `room-${Date.now()}`, name }] }))
         return
       }
-      const room = await mutate(`/api/mobile/v1/homes/${data.home.id}/rooms`, 'POST', { name })
+      const localId = `local-room-${Date.now()}`
+      const room = await mutate(
+        `/api/mobile/v1/homes/${data.home.id}/rooms`,
+        'POST',
+        { name },
+        localId,
+      )
       setData((d) => ({
         ...d,
-        rooms: [...d.rooms, { id: rel(room?.id ?? `local-${Date.now()}`), name }],
+        rooms: [...d.rooms, { id: rel(room?.id ?? localId), name }],
       }))
     },
     [isDemoMode, mutate, data.home.id],
@@ -241,8 +342,10 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         iconKey: 'package',
         items: names.map((name, i) => ({ id: `${code}-${i}`, name, quantity: 1 })),
       }
-      setData((d) => ({ ...d, containers: [local, ...d.containers] }))
-      if (isDemoMode) return
+      if (isDemoMode) {
+        setData((d) => ({ ...d, containers: [local, ...d.containers] }))
+        return
+      }
       if (!room) throw new Error('Choose a room first')
       const result = await mutate(
         `/api/mobile/v1/homes/${data.home.id}/containers`,
@@ -258,6 +361,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         localId,
       )
       if (result) await refresh()
+      else setData((d) => ({ ...d, containers: [local, ...d.containers] }))
     },
     [isDemoMode, data, mutate, refresh],
   )
@@ -288,11 +392,123 @@ export function InventoryProvider({ children }: PropsWithChildren) {
     },
     [isDemoMode, mutate],
   )
+  const addList = useCallback(
+    async (title: string, bins: string[], customItems: string[] = []) => {
+      if (!data.home.id) throw new Error('Load your inventory first.')
+      const localId = `local-list-${Date.now()}`
+      const entries = [
+        ...bins.map((container) => ({ container, checked: false })),
+        ...customItems.map((title) => ({ title, checked: false })),
+      ]
+      const result = isDemoMode
+        ? null
+        : await mutate(
+            `/api/mobile/v1/homes/${data.home.id}/checklists`,
+            'POST',
+            { title, entries },
+            localId,
+          )
+      setData((d) => ({
+        ...d,
+        checklists: [...d.checklists, { id: result?.id ?? localId, title, entries }],
+      }))
+    },
+    [data.home.id, isDemoMode, mutate],
+  )
+  const addCustomItem = useCallback(
+    async (listId: string, title: string) => {
+      const list = data.checklists.find((c) => c.id === listId)
+      if (!list || !title.trim()) return
+      const entries = [...list.entries, { title: title.trim(), checked: false }]
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, entries } : c)),
+      }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', { entries })
+    },
+    [data.checklists, isDemoMode, mutate],
+  )
+  const renameList = useCallback(
+    async (listId: string, title: string) => {
+      const value = title.trim()
+      if (!value) return
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, title: value } : c)),
+      }))
+      if (!isDemoMode)
+        await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', { title: value })
+    },
+    [isDemoMode, mutate],
+  )
+  const deleteList = useCallback(
+    async (listId: string) => {
+      setData((d) => ({ ...d, checklists: d.checklists.filter((c) => c.id !== listId) }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'DELETE')
+    },
+    [isDemoMode, mutate],
+  )
+  const updateCustomItem = useCallback(
+    async (listId: string, index: number, title: string) => {
+      const list = data.checklists.find((c) => c.id === listId)
+      if (!list || !list.entries[index]?.title || !title.trim()) return
+      const entries = list.entries.map((entry, i) =>
+        i === index ? { ...entry, title: title.trim() } : entry,
+      )
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, entries } : c)),
+      }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', { entries })
+    },
+    [data.checklists, isDemoMode, mutate],
+  )
+  const removeEntry = useCallback(
+    async (listId: string, index: number) => {
+      const list = data.checklists.find((c) => c.id === listId)
+      if (!list) return
+      const entries = list.entries.filter((_, i) => i !== index)
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, entries } : c)),
+      }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', { entries })
+    },
+    [data.checklists, isDemoMode, mutate],
+  )
+  const toggleEntry = useCallback(
+    async (listId: string, index: number) => {
+      const list = data.checklists.find((c) => c.id === listId)
+      if (!list || !list.entries[index]) return
+      const entries = list.entries.map((entry, i) =>
+        i === index ? { ...entry, checked: !entry.checked } : entry,
+      )
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, entries } : c)),
+      }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', { entries })
+    },
+    [data.checklists, isDemoMode, mutate],
+  )
+  const addToList = useCallback(
+    async (listId: string, binId: string) => {
+      const list = data.checklists.find((c) => c.id === listId)
+      if (!list || list.entries.some((e) => e.container === binId)) return
+      const entries = [...list.entries, { container: binId, checked: false }]
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, entries } : c)),
+      }))
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', { entries })
+    },
+    [data.checklists, isDemoMode, mutate],
+  )
   const toggle = useCallback(
-    async (code: string) => {
+    async (code: string, listId?: string) => {
       const bin = data.containers.find((b) => b.code === code)
       if (!bin) return
-      const list = data.checklists[0]
+      const list = data.checklists.find((c) => c.id === listId) ?? data.checklists[0]
       const entries = list?.entries ?? []
       const exists = entries.find((e) => rel(e.container) === bin.id)
       const next = [
@@ -301,7 +517,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       ]
       setData((d) => ({
         ...d,
-        checklists: d.checklists.map((c, i) => (i === 0 ? { ...c, entries: next } : c)),
+        checklists: d.checklists.map((c) => (c.id === list?.id ? { ...c, entries: next } : c)),
       }))
       if (!isDemoMode && list?.id)
         await mutate(`/api/mobile/v1/checklists/${list.id}`, 'PATCH', { entries: next })
@@ -320,6 +536,18 @@ export function InventoryProvider({ children }: PropsWithChildren) {
   )
   const value = useMemo(
     () => ({
+      updateBin,
+      deleteBin,
+      renameRoom,
+      deleteRoom,
+      addList,
+      renameList,
+      deleteList,
+      updateCustomItem,
+      removeEntry,
+      addCustomItem,
+      toggleEntry,
+      addToList,
       renameBin,
       data,
       loading,
@@ -331,7 +559,30 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       addItem,
       removeItem,
     }),
-    [renameBin, data, loading, offline, refresh, addBin, addRoom, toggle, addItem, removeItem],
+    [
+      updateBin,
+      deleteBin,
+      renameRoom,
+      deleteRoom,
+      addList,
+      renameList,
+      deleteList,
+      updateCustomItem,
+      removeEntry,
+      addCustomItem,
+      toggleEntry,
+      addToList,
+      renameBin,
+      data,
+      loading,
+      offline,
+      refresh,
+      addBin,
+      addRoom,
+      toggle,
+      addItem,
+      removeItem,
+    ],
   )
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

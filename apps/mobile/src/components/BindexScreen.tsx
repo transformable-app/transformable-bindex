@@ -3,6 +3,7 @@ import {
   Alert,
   FlatList,
   Linking,
+  Modal,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -25,16 +26,54 @@ export function BindexScreen({
 }: {
   page: 'home' | 'rooms' | 'scan' | 'checklists' | 'settings'
 }) {
-  const { data, loading, offline, refresh, addBin, addRoom, toggle } = useInventory()
+  const {
+    data,
+    loading,
+    offline,
+    refresh,
+    addBin,
+    addRoom,
+    renameRoom,
+    deleteRoom,
+    toggle,
+    addList,
+    renameList,
+    deleteList,
+    updateCustomItem,
+    removeEntry,
+    addToList,
+    addCustomItem,
+    toggleEntry,
+  } = useInventory()
   const { colors } = useTheme()
   const { signOut, isDemoMode } = useSession()
+  const [listTitle, setListTitle] = useState('')
+  const [listBins, setListBins] = useState<string[]>([])
+  const [customItems, setCustomItems] = useState('')
+  const [newCustomItem, setNewCustomItem] = useState<Record<string, string>>({})
+  const [savingList, setSavingList] = useState(false)
   const [query, setQuery] = useState('')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
-  const [room, setRoom] = useState(data.rooms[0]?.name ?? 'Garage')
+  const [room, setRoom] = useState('')
+  const [roomPickerOpen, setRoomPickerOpen] = useState(false)
+  const selectedRoom = data.rooms.find((r) => r.name === room)?.name ?? data.rooms[0]?.name ?? ''
   const [items, setItems] = useState('')
   const [zone, setZone] = useState('')
   const [newRoom, setNewRoom] = useState('')
+  const [roomDrafts, setRoomDrafts] = useState<Record<string, string>>({})
+  const [roomBusy, setRoomBusy] = useState(false)
+  const roomAction = async (action: () => Promise<void>) => {
+    if (roomBusy) return
+    setRoomBusy(true)
+    try {
+      await action()
+    } catch (e) {
+      Alert.alert('Could not save room', e instanceof Error ? e.message : 'Try again.')
+    } finally {
+      setRoomBusy(false)
+    }
+  }
   const [filter, setFilter] = useState('All rooms')
   const exportData = async () => {
     try {
@@ -116,13 +155,100 @@ export function BindexScreen({
             ) : (
               <>
                 {field(name, setName, 'New bin name')}
-                {field(room, setRoom, 'Room name')}
+                {data.rooms.length > 0 ? (
+                  <>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Room, ${selectedRoom || 'none selected'}`}
+                      accessibilityState={{ expanded: roomPickerOpen }}
+                      onPress={() => setRoomPickerOpen(true)}
+                      style={[
+                        s.input,
+                        {
+                          borderColor: colors.rule,
+                          backgroundColor: colors.surface,
+                          justifyContent: 'center',
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: selectedRoom ? colors.ink : colors.dim }}>
+                        {selectedRoom || 'Select a room'} ▾
+                      </Text>
+                    </TouchableOpacity>
+                    <Modal
+                      visible={roomPickerOpen}
+                      transparent
+                      animationType="slide"
+                      onRequestClose={() => setRoomPickerOpen(false)}
+                    >
+                      <View
+                        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0008' }}
+                      >
+                        <View
+                          accessibilityRole="radiogroup"
+                          style={{
+                            backgroundColor: colors.paper,
+                            padding: 20,
+                            paddingBottom: 36,
+                            maxHeight: '80%',
+                            borderTopLeftRadius: 18,
+                            borderTopRightRadius: 18,
+                          }}
+                        >
+                          <Text style={[s.binTitle, { color: colors.ink, marginBottom: 12 }]}>
+                            Choose a room
+                          </Text>
+                          <ScrollView>
+                            {data.rooms.map((r) => (
+                              <TouchableOpacity
+                                key={r.id}
+                                accessibilityRole="radio"
+                                accessibilityState={{ checked: selectedRoom === r.name }}
+                                onPress={() => {
+                                  setRoom(r.name)
+                                  setRoomPickerOpen(false)
+                                }}
+                                style={[s.row, { borderColor: colors.rule }]}
+                              >
+                                <Text style={{ color: colors.ink }}>
+                                  {r.name}
+                                  {selectedRoom === r.name ? '  ✓' : ''}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                          </ScrollView>
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            onPress={() => setRoomPickerOpen(false)}
+                            style={s.row}
+                          >
+                            <Text style={{ color: colors.accent }}>Cancel</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </Modal>
+                  </>
+                ) : (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    onPress={() => router.push('/rooms')}
+                    style={s.row}
+                  >
+                    <Text style={{ color: colors.accent }}>
+                      {loading ? 'Loading rooms…' : 'No rooms available. Go to Rooms to add one.'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
                 {field(zone, setZone, 'Shelf or zone')}
                 {field(items, setItems, 'Items separated by commas')}
                 {button('Add bin', () => {
-                  if (!name.trim() || !data.rooms.some((r) => r.name === room.trim()))
-                    return Alert.alert('Enter a bin name and an existing room.')
-                  void addBin({ name: name.trim(), room: room.trim(), zoneLabel: zone, items })
+                  if (!name.trim()) return Alert.alert('Enter a bin name.')
+                  if (!selectedRoom)
+                    return Alert.alert(
+                      'Add a room first',
+                      'Go to Rooms and add a room before adding a bin.',
+                    )
+                  void addBin({ name: name.trim(), room: selectedRoom, zoneLabel: zone, items })
                     .then(() => {
                       setName('')
                       setItems('')
@@ -143,7 +269,9 @@ export function BindexScreen({
                     { backgroundColor: filter === x ? colors.accent : colors.surface },
                   ]}
                 >
-                  <Text style={{ color: filter === x ? colors.accentForeground : colors.ink }}>{x}</Text>
+                  <Text style={{ color: filter === x ? colors.accentForeground : colors.ink }}>
+                    {x}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -181,8 +309,33 @@ export function BindexScreen({
         {page === 'rooms' && (
           <>
             {data.rooms.map((r) => (
-              <View key={r.id} style={[s.row, { borderColor: colors.rule }]}>
-                <Text style={{ color: colors.ink, fontSize: 17 }}>{r.name}</Text>
+              <View
+                key={r.id}
+                style={[s.row, { borderColor: colors.rule, flexDirection: 'column', gap: 8 }]}
+              >
+                {field(
+                  roomDrafts[r.id] ?? r.name,
+                  (value) => setRoomDrafts((d) => ({ ...d, [r.id]: value })),
+                  'Room name',
+                )}
+                {button(
+                  roomBusy ? 'Saving…' : 'Save room',
+                  () => void roomAction(() => renameRoom(r.id, roomDrafts[r.id] ?? r.name)),
+                )}
+                {button('Delete room', () =>
+                  Alert.alert(
+                    'Delete room?',
+                    'Bins and their items will be kept under Unassigned.',
+                    [
+                      { text: 'Cancel', style: 'cancel' },
+                      {
+                        text: 'Delete',
+                        style: 'destructive',
+                        onPress: () => void roomAction(() => deleteRoom(r.id)),
+                      },
+                    ],
+                  ),
+                )}
                 <Text style={{ color: colors.dim }}>
                   {data.containers.filter((b) => b.room === r.name).length} bins
                 </Text>
@@ -190,7 +343,11 @@ export function BindexScreen({
             ))}
             {field(newRoom, setNewRoom, 'New room name')}
             {button('Add room', () => {
-              if (newRoom.trim()) void addRoom(newRoom.trim()).then(() => setNewRoom(''))
+              if (newRoom.trim())
+                void roomAction(async () => {
+                  await addRoom(newRoom.trim())
+                  setNewRoom('')
+                })
             })}
           </>
         )}
@@ -212,20 +369,152 @@ export function BindexScreen({
         )}
         {page === 'checklists' && (
           <>
-            {data.containers.map((b) => (
+            {field(listTitle, setListTitle, 'New list name')}
+            <Text style={{ color: colors.dim }}>Add custom items and optionally choose bins</Text>
+            <TextInput
+              value={customItems}
+              onChangeText={setCustomItems}
+              placeholder="Custom items, one per line"
+              multiline
+              style={{
+                color: colors.ink,
+                borderColor: colors.rule,
+                borderWidth: 1,
+                padding: 10,
+                marginVertical: 8,
+              }}
+            />
+            {data.containers.map((bin) => (
               <TouchableOpacity
-                key={b.id}
-                onPress={() => void toggle(b.code)}
+                key={bin.id}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: listBins.includes(bin.id) }}
+                onPress={() =>
+                  setListBins((ids) =>
+                    ids.includes(bin.id) ? ids.filter((id) => id !== bin.id) : [...ids, bin.id],
+                  )
+                }
                 style={[s.row, { borderColor: colors.rule }]}
               >
-                <Text style={{ color: colors.ink }}>{b.name}</Text>
-                <Text style={{ color: colors.dim }}>
-                  {b.room} ·{' '}
-                  {data.checklists[0]?.entries.some((e) => e.container === b.id && e.checked)
-                    ? '✓'
-                    : '○'}
+                <Text style={{ color: colors.ink }}>
+                  {listBins.includes(bin.id) ? '✓ ' : '○ '}
+                  {bin.name}
                 </Text>
               </TouchableOpacity>
+            ))}
+            {button(savingList ? 'Saving…' : 'Create list', () => {
+              if (savingList || !listTitle.trim()) return
+              setSavingList(true)
+              void addList(
+                listTitle.trim(),
+                listBins,
+                customItems
+                  .split('\n')
+                  .map((x) => x.trim())
+                  .filter(Boolean),
+              )
+                .then(() => {
+                  setListTitle('')
+                  setListBins([])
+                  setCustomItems('')
+                })
+                .catch((e) => Alert.alert('Could not create list', String(e)))
+                .finally(() => setSavingList(false))
+            })}
+            {data.checklists.map((list) => (
+              <View key={list.id}>
+                <TextInput
+                  defaultValue={list.title}
+                  onEndEditing={(e) => {
+                    if (e.nativeEvent.text.trim() && e.nativeEvent.text !== list.title)
+                      void renameList(list.id, e.nativeEvent.text)
+                  }}
+                  style={[
+                    s.binTitle,
+                    {
+                      color: colors.ink,
+                      marginTop: 24,
+                      borderColor: colors.rule,
+                      borderWidth: 1,
+                      padding: 8,
+                    },
+                  ]}
+                />
+                {button('Delete list', () =>
+                  Alert.alert('Delete list?', `Delete “${list.title}” and its checklist entries?`, [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Delete',
+                      style: 'destructive',
+                      onPress: () => void deleteList(list.id),
+                    },
+                  ]),
+                )}
+                {!list.entries.length && (
+                  <Text style={{ color: colors.dim }}>No items added yet.</Text>
+                )}
+                {list.entries.map((entry, index) => {
+                  const bin = entry.container
+                    ? data.containers.find((b) => b.id === entry.container)
+                    : undefined
+                  return bin || entry.title ? (
+                    <View key={`${list.id}-${index}`} style={[s.row, { borderColor: colors.rule }]}>
+                      <TouchableOpacity
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={bin?.name ?? entry.title}
+                        accessibilityState={{ checked: entry.checked }}
+                        onPress={() => void toggleEntry(list.id, index)}
+                        style={{ padding: 10 }}
+                      >
+                        <Text style={{ color: colors.ink }}>{entry.checked ? '✓' : '○'}</Text>
+                      </TouchableOpacity>
+                      {entry.title ? (
+                        <TextInput
+                          defaultValue={entry.title}
+                          onEndEditing={(e) => {
+                            if (e.nativeEvent.text.trim() && e.nativeEvent.text !== entry.title)
+                              void updateCustomItem(list.id, index, e.nativeEvent.text)
+                          }}
+                          style={{ color: colors.ink, flex: 1, padding: 8 }}
+                        />
+                      ) : (
+                        <Text style={{ color: colors.ink, flex: 1 }}>
+                          {bin?.name ?? 'Unavailable bin'}
+                        </Text>
+                      )}
+                      {button('Remove', () => void removeEntry(list.id, index))}
+                    </View>
+                  ) : null
+                })}
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <TextInput
+                    value={newCustomItem[list.id] ?? ''}
+                    onChangeText={(value) =>
+                      setNewCustomItem((current) => ({ ...current, [list.id]: value }))
+                    }
+                    placeholder="Add custom item"
+                    style={{
+                      color: colors.ink,
+                      flex: 1,
+                      borderColor: colors.rule,
+                      borderWidth: 1,
+                      padding: 8,
+                    }}
+                  />
+                  {button('Add', () => {
+                    void addCustomItem(list.id, newCustomItem[list.id] ?? '').then(() =>
+                      setNewCustomItem((current) => ({ ...current, [list.id]: '' })),
+                    )
+                  })}
+                </View>
+                {data.containers
+                  .filter((bin) => !list.entries.some((e) => e.container === bin.id))
+                  .map((bin) => (
+                    <View key={bin.id}>
+                      {button(`Add ${bin.name}`, () => void addToList(list.id, bin.id))}
+                    </View>
+                  ))}
+              </View>
             ))}
           </>
         )}
@@ -242,11 +531,20 @@ export function BindexScreen({
             </Text>
             {button('Server settings', () => router.push('/(auth)/server-setup'))}
             {button('Sign out', () => void signOut())}
-            <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', letterSpacing: 1.4, marginTop: 20 }}>
+            <Text
+              style={{
+                color: colors.accent,
+                fontSize: 11,
+                fontWeight: '800',
+                letterSpacing: 1.4,
+                marginTop: 20,
+              }}
+            >
               ABOUT BINDEX
             </Text>
             <Text style={{ color: colors.dim, fontSize: 13, lineHeight: 19 }}>
-              Bindex helps you organize your home inventory, find items by bin, and keep your inventory in sync with your self-hosted Payload server.
+              Bindex helps you organize your home inventory, find items by bin, and keep your
+              inventory in sync with your self-hosted Payload server.
             </Text>
             <Text style={{ color: colors.dim, fontSize: 12, marginTop: 4 }}>
               Bindex · {Constants.expoConfig?.version ?? '0.1.0'}

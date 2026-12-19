@@ -65,7 +65,7 @@ export const Homes: CollectionConfig = {
   timestamps: true,
 }
 
-export const Rooms = makeCollection(
+const roomsBase = makeCollection(
   'rooms',
   [
     ...ownership,
@@ -80,11 +80,28 @@ export const Rooms = makeCollection(
   'name',
 )
 
+export const Rooms: CollectionConfig = {
+  ...roomsBase,
+  hooks: {
+    ...roomsBase.hooks,
+    beforeDelete: [
+      async ({ req, id }) => {
+        await req.payload.update({
+          collection: 'containers',
+          where: { room: { equals: id } },
+          data: { room: null },
+          req,
+        })
+      },
+    ],
+  },
+}
+
 const containersBase = makeCollection(
   'containers',
   [
     ...ownership,
-    { name: 'room', type: 'relationship', relationTo: 'rooms', required: true, index: true },
+    { name: 'room', type: 'relationship', relationTo: 'rooms', index: true },
     { name: 'zoneLabel', type: 'text' },
     { name: 'code', type: 'text', required: true, index: true },
     { name: 'name', type: 'text', required: true },
@@ -109,6 +126,32 @@ export const Containers: CollectionConfig = {
   ...containersBase,
   hooks: {
     ...containersBase.hooks,
+    beforeDelete: [
+      async ({ req, id }) => {
+        await req.payload.delete({ collection: 'items', where: { container: { equals: id } }, req })
+        const lists = await req.payload.find({
+          collection: 'checklists',
+          where: { 'entries.container': { equals: id } },
+          pagination: false,
+          depth: 0,
+          req,
+        })
+        for (const list of lists.docs)
+          await req.payload.update({
+            collection: 'checklists',
+            id: list.id,
+            data: {
+              entries: (list.entries ?? []).filter(
+                (e) =>
+                  (typeof e.container === 'object' && e.container
+                    ? e.container.id
+                    : e.container) !== id,
+              ),
+            },
+            req,
+          })
+      },
+    ],
     beforeChange: [
       async ({ data, operation, originalDoc, req, context }) => {
         const next = data ?? {}
@@ -200,8 +243,20 @@ export const Checklists = makeCollection(
     {
       name: 'entries',
       type: 'array',
+      validate: (value) =>
+        !Array.isArray(value) ||
+        value.every((entry) =>
+          Boolean(
+            entry &&
+            typeof entry === 'object' &&
+            (('container' in entry && entry.container) ||
+              ('title' in entry && typeof entry.title === 'string' && entry.title.trim())),
+          ),
+        ) ||
+        'Each entry needs a bin or custom item title.',
       fields: [
-        { name: 'container', type: 'relationship', relationTo: 'containers', required: true },
+        { name: 'container', type: 'relationship', relationTo: 'containers' },
+        { name: 'title', type: 'text' },
         { name: 'checked', type: 'checkbox', defaultValue: false },
         { name: 'checkedAt', type: 'date' },
         { name: 'note', type: 'text' },

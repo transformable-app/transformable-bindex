@@ -51,3 +51,9 @@ html[data-theme='dark'] .bindex-shell {
 .appearance-setting select { background: var(--gallery-surface); color: var(--gallery-ink); border: 1px solid var(--gallery-border); border-radius: 7px; padding: 9px 12px; font: inherit; }
 .bindex-shell :is(button, select, input):focus-visible { outline: 2px solid var(--gallery-accent); outline-offset: 3px; }
 @media print { .bindex-shell { background: #fff; color: #192d26; } }
+
+.bin-edit-form { flex-wrap: wrap; gap: 8px; }
+.bin-edit-form input, .bin-edit-form select { flex: 1 1 160px; min-width: 0; padding: 10px; border: 1px solid var(--gallery-border); border-radius: 8px; color: var(--gallery-ink); background: var(--gallery-surface); }
+.room-list .scan-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+.room-list .scan-form input { flex: 1 1 140px; min-width: 0; }
+.room-list > div > button { width: 100%; }

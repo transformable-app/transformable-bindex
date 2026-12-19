@@ -1,6 +1,7 @@
 import { parseBinCode } from '@web/lib/bindex/links'
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  AppState,
   Alert,
   SafeAreaView,
   ScrollView,
@@ -10,7 +11,7 @@ import {
   View,
 } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
 import { useTheme } from '@/theme/ThemeProvider'
 
@@ -20,10 +21,46 @@ export default function Scan() {
   const [permission, requestPermission] = useCameraPermissions()
   const [manual, setManual] = useState('')
   const [locked, setLocked] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [foreground, setForeground] = useState(AppState.currentState === 'active')
+  const unlockTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scanned = useRef(false)
+
+  useFocusEffect(
+    useCallback(() => {
+      setLocked(false)
+      scanned.current = false
+      setFocused(true)
+      return () => {
+        setFocused(false)
+        scanned.current = false
+        if (unlockTimer.current) clearTimeout(unlockTimer.current)
+        unlockTimer.current = null
+      }
+    }, []),
+  )
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      const active = state === 'active'
+      setForeground(active)
+      if (!active) {
+        scanned.current = false
+        if (unlockTimer.current) clearTimeout(unlockTimer.current)
+        unlockTimer.current = null
+        setLocked(false)
+      }
+    })
+    return () => {
+      sub.remove()
+      if (unlockTimer.current) clearTimeout(unlockTimer.current)
+    }
+  }, [])
 
   const find = (raw: string) => {
     const code = parseBinCode(raw)
     if (!code) {
+      scanned.current = true
       Alert.alert(
         'Invalid label',
         'Scan a Bindex QR code or enter BX- followed by four characters.',
@@ -31,6 +68,7 @@ export default function Scan() {
       return
     }
     const bin = data.containers.find((x) => x.code === code)
+    scanned.current = true
     if (bin) router.push({ pathname: '/container/[id]', params: { id: bin.id } })
     else Alert.alert('No bin found', `No container matches BX-${code}`)
   }
@@ -41,21 +79,36 @@ export default function Scan() {
         contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
       >
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Close scanner and return home"
+          onPress={() => router.replace('/(tabs)')}
+          style={{ alignSelf: 'flex-end', paddingHorizontal: 18, paddingVertical: 11, backgroundColor: colors.surface, borderRadius: 9, marginBottom: 12 }}
+        >
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>Close</Text>
+        </TouchableOpacity>
         <Text style={{ fontSize: 27, fontWeight: '700', color: colors.ink, marginBottom: 16 }}>
           Scan a label
         </Text>
-        {permission?.granted ? (
+        {permission?.granted && focused && foreground ? (
           <View style={{ height: 360, borderRadius: 16, overflow: 'hidden' }}>
             <CameraView
               style={{ flex: 1 }}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={
-                locked
+                locked || scanned.current
                   ? undefined
                   : (e) => {
+                      if (scanned.current) return
+                      scanned.current = true
                       setLocked(true)
                       find(e.data)
-                      setTimeout(() => setLocked(false), 1500)
+                      if (unlockTimer.current) clearTimeout(unlockTimer.current)
+                      unlockTimer.current = setTimeout(() => {
+                        setLocked(false)
+                        scanned.current = false
+                        unlockTimer.current = null
+                      }, 1500)
                     }
               }
             />

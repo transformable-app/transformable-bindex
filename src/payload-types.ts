@@ -5420,7 +5420,7 @@ export interface Container {
   id: string;
   user: string | User;
   home: string | Home;
-  room: string | Room;
+  room?: (string | null) | Room;
   zoneLabel?: string | null;
   code: string;
   name: string;
@@ -5466,7 +5466,8 @@ export interface Checklist {
   kind?: ('moving' | 'trip' | 'seasonal' | 'audit' | 'custom') | null;
   entries?:
     | {
-        container: string | Container;
+        container?: (string | null) | Container;
+        title?: string | null;
         checked?: boolean | null;
         checkedAt?: string | null;
         note?: string | null;
@@ -6426,6 +6427,7 @@ export interface ChecklistsSelect<T extends boolean = true> {
     | T
     | {
         container?: T;
+        title?: T;
         checked?: T;
         checkedAt?: T;
         note?: T;
