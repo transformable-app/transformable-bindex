@@ -1,3 +1,4 @@
+import { isBinEmoji } from '@/lib/bindex/emoji'
 import { starterEndpoint } from './bindexStarter'
 import type { Endpoint } from 'payload'
 import { normalizeCode } from '@/lib/bindex/codes'
@@ -26,6 +27,7 @@ export const bindexEndpoints: Endpoint[] = [
         if (!doc) return Response.json({ error: 'NOT_FOUND' }, { status: 404 })
         const body = (await req.json?.()) as {
           name?: string
+          iconKey?: string
           room?: string | null
           zoneLabel?: string
         }
@@ -33,7 +35,8 @@ export const bindexEndpoints: Endpoint[] = [
           !body ||
           (body.name !== undefined && (typeof body.name !== 'string' || !body.name.trim())) ||
           (body.room !== undefined && body.room !== null && typeof body.room !== 'string') ||
-          (body.zoneLabel !== undefined && typeof body.zoneLabel !== 'string')
+          (body.zoneLabel !== undefined && typeof body.zoneLabel !== 'string') ||
+          (body.iconKey !== undefined && body.iconKey !== 'package' && !isBinEmoji(body.iconKey))
         )
           return Response.json({ error: 'INVALID_INPUT' }, { status: 400 })
         if (collection === 'containers' && body.room) {
@@ -55,6 +58,7 @@ export const bindexEndpoints: Endpoint[] = [
           ...(body.name !== undefined ? { name: body.name.trim() } : {}),
           ...(collection === 'containers'
             ? {
+                ...(body.iconKey !== undefined ? { iconKey: body.iconKey } : {}),
                 ...(body.room !== undefined ? { room: body.room || null } : {}),
                 ...(body.zoneLabel !== undefined ? { zoneLabel: body.zoneLabel.trim() } : {}),
               }
@@ -171,6 +175,8 @@ export const bindexEndpoints: Endpoint[] = [
       const user = requireUser(req)
       if (!user) return Response.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 })
       const body = (await req.json?.()) as Record<string, unknown> | undefined
+      if (body?.iconKey !== undefined && body.iconKey !== 'package' && !isBinEmoji(body.iconKey))
+        return Response.json({ error: 'INVALID_INPUT' }, { status: 400 })
       const homeId = String(req.routeParams?.homeId ?? '')
       const home = await req.payload.findByID({
         collection: 'homes',

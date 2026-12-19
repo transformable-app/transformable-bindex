@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  Modal,
   TouchableOpacity,
   View,
 } from 'react-native'
@@ -13,6 +14,7 @@ import { useLocalSearchParams, router } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
 import { printContainerLabels } from '@/lib/printLabels'
 import { useTheme } from '@/theme/ThemeProvider'
+import { isBinEmoji } from '@web/lib/bindex/emoji'
 import { binIcon } from '@/lib/binIcon'
 
 export default function ContainerDetail() {
@@ -23,6 +25,9 @@ export default function ContainerDetail() {
   const bin = data.containers.find((b) => b.id === id)
   const [draft, setDraft] = useState<string | null>(null)
   const [roomId, setRoomId] = useState<string | null>(null)
+  const [roomPickerOpen, setRoomPickerOpen] = useState(false)
+  const [emoji, setEmoji] = useState<string | null>(null)
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
   const [zone, setZone] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const perform = async (action: () => Promise<void>) => {
@@ -81,20 +86,136 @@ export default function ContainerDetail() {
             borderRadius: 8,
           }}
         />
+        <Text style={{ color: colors.ink, marginTop: 12 }}>Emoji icon (blank for automatic)</Text>
+        <TouchableOpacity
+          onPress={() => setEmojiPickerOpen(true)}
+          style={{ padding: 12, borderWidth: 1, borderColor: colors.rule }}
+        >
+          <Text style={{ fontSize: 20, color: colors.ink }}>
+            {emoji ?? (isBinEmoji(bin.iconKey) ? bin.iconKey : '📦')} Choose emoji
+          </Text>
+        </TouchableOpacity>
+        <Modal
+          visible={emojiPickerOpen}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setEmojiPickerOpen(false)}
+        >
+          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0008' }}>
+            <View
+              style={{
+                backgroundColor: colors.paper,
+                padding: 18,
+                borderTopLeftRadius: 20,
+                borderTopRightRadius: 20,
+              }}
+            >
+              <Text style={{ fontSize: 18, color: colors.ink }}>Choose bin emoji</Text>
+              <TextInput
+                value={emoji ?? (isBinEmoji(bin.iconKey) ? bin.iconKey : '')}
+                onChangeText={setEmoji}
+                placeholder="Type or paste emoji"
+                style={{ padding: 12, borderWidth: 1, borderColor: colors.rule }}
+              />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {[
+                  '📦',
+                  '🏠',
+                  '🧸',
+                  '👕',
+                  '👟',
+                  '📚',
+                  '🍽️',
+                  '🧹',
+                  '🛠️',
+                  '🎨',
+                  '🎄',
+                  '🏕️',
+                  '⚽',
+                  '🎮',
+                  '💡',
+                  '🧺',
+                  '🧳',
+                  '🪴',
+                  '🚲',
+                  '🐾',
+                  '💊',
+                  '🧴',
+                  '🧻',
+                  '🔌',
+                  '🧵',
+                  '🪣',
+                  '🧯',
+                  '🪜',
+                  '🎁',
+                  '🗃️',
+                  '🧊',
+                  '🪑',
+                ].map((e) => (
+                  <TouchableOpacity
+                    key={e}
+                    onPress={() => {
+                      setEmoji(e)
+                      setEmojiPickerOpen(false)
+                    }}
+                    style={{ width: '16%', padding: 8, alignItems: 'center' }}
+                  >
+                    <Text style={{ fontSize: 26 }}>{e}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <TouchableOpacity
+                onPress={() => {
+                  setEmoji('')
+                  setEmojiPickerOpen(false)
+                }}
+              >
+                <Text style={{ padding: 10, color: colors.accent }}>Use automatic icon</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         <Text style={{ color: colors.ink, marginTop: 12 }}>Room</Text>
-        {[{ id: '', name: 'Unassigned' }, ...data.rooms].map((room) => (
+        <TouchableOpacity
+          onPress={() => setRoomPickerOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Room: ${data.rooms.find((room) => room.id === (roomId ?? bin.roomId ?? ''))?.name ?? 'Unassigned'}`}
+          style={{ padding: 12, borderWidth: 1, borderColor: colors.rule, borderRadius: 8 }}
+        >
+          <Text style={{ color: colors.ink }}>
+            {data.rooms.find((room) => room.id === (roomId ?? bin.roomId ?? ''))?.name ??
+              'Unassigned'}
+            　⌄
+          </Text>
+        </TouchableOpacity>
+        <Modal
+          visible={roomPickerOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setRoomPickerOpen(false)}
+        >
           <TouchableOpacity
-            key={room.id}
-            onPress={() => setRoomId(room.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: (roomId ?? bin.roomId ?? '') === room.id }}
+            activeOpacity={1}
+            onPress={() => setRoomPickerOpen(false)}
+            style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#0008' }}
           >
-            <Text style={{ color: colors.accent, padding: 10 }}>
-              {(roomId ?? bin.roomId ?? '') === room.id ? '● ' : '○ '}
-              {room.name}
-            </Text>
+            <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 8 }}>
+              {[{ id: '', name: 'Unassigned' }, ...data.rooms].map((room) => (
+                <TouchableOpacity
+                  key={room.id || 'unassigned'}
+                  onPress={() => {
+                    setRoomId(room.id)
+                    setRoomPickerOpen(false)
+                  }}
+                  accessibilityRole="button"
+                  style={{ padding: 14 }}
+                >
+                  <Text style={{ color: colors.ink }}>{room.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </TouchableOpacity>
-        ))}
+        </Modal>
         <TextInput
           accessibilityLabel="Bin location"
           value={zone ?? bin.zoneLabel}
@@ -108,6 +229,7 @@ export default function ContainerDetail() {
             void perform(() =>
               updateBin(bin.id, {
                 name: draft ?? bin.name,
+                ...(emoji !== null ? { iconKey: emoji.trim() || 'package' } : {}),
                 room: roomId ?? bin.roomId ?? '',
                 zoneLabel: zone ?? bin.zoneLabel,
               }),

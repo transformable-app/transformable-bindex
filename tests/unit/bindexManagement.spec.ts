@@ -1,3 +1,4 @@
+import { isBinEmoji } from '@/lib/bindex/emoji'
 import { describe, expect, it, vi } from 'vitest'
 import { bindexEndpoints } from '@/endpoints/bindex'
 import { Containers, Rooms } from '@/collections/Bindex'
@@ -7,6 +8,37 @@ const endpoint = (collection: string, method: string) =>
     .handler
 
 describe('room and bin management', () => {
+  it('recognizes composite emoji and rejects ordinary text', () => {
+    for (const emoji of ['📦', '🇺🇸', '👨‍👩‍👧‍👦', '👍🏽', '1️⃣']) expect(isBinEmoji(emoji)).toBe(true)
+    for (const value of ['', 'package', 'hello', '<script>', '📦'.repeat(40)])
+      expect(isBinEmoji(value)).toBe(false)
+  })
+  it('persists an emoji with access checks and rejects invalid icons', async () => {
+    const req = {
+      user: { id: 'owner' },
+      routeParams: { id: 'bin' },
+      json: vi.fn().mockResolvedValue({ iconKey: '👨‍👩‍👧‍👦' }),
+      payload: {
+        findByID: vi.fn().mockResolvedValue({ id: 'bin' }),
+        update: vi.fn().mockResolvedValue({ id: 'bin' }),
+      },
+    }
+    expect((await endpoint('containers', 'patch')(req as never)).status).toBe(200)
+    expect(req.payload.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { iconKey: '👨‍👩‍👧‍👦' },
+        overrideAccess: false,
+        user: req.user,
+        req,
+      }),
+    )
+    req.payload.update.mockClear()
+    req.json.mockResolvedValue({ iconKey: 'invalid' })
+    expect((await endpoint('containers', 'patch')(req as never)).status).toBe(400)
+    expect(req.payload.update).not.toHaveBeenCalled()
+    req.json.mockResolvedValue({ iconKey: 'package' })
+    expect((await endpoint('containers', 'patch')(req as never)).status).toBe(200)
+  })
   it('requires authentication for every management route', async () => {
     for (const collection of ['rooms', 'containers'])
       for (const method of ['patch', 'delete']) {
@@ -64,16 +96,14 @@ describe('room and bin management', () => {
     const req = {
       payload: {
         delete: vi.fn(),
-        find: vi
-          .fn()
-          .mockResolvedValue({
-            docs: [
-              {
-                id: 'list',
-                entries: [{ container: 'bin' }, { container: 'keep' }, { title: 'Custom' }],
-              },
-            ],
-          }),
+        find: vi.fn().mockResolvedValue({
+          docs: [
+            {
+              id: 'list',
+              entries: [{ container: 'bin' }, { container: 'keep' }, { title: 'Custom' }],
+            },
+          ],
+        }),
         update: vi.fn(),
       },
     }

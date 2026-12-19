@@ -72,6 +72,8 @@ export function BindexScreen({
   const [roomPickerOpen, setRoomPickerOpen] = useState(false)
   const selectedRoom = data.rooms.find((r) => r.name === room)?.name ?? data.rooms[0]?.name ?? ''
   const [items, setItems] = useState('')
+  const [emoji, setEmoji] = useState('')
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
   const [zone, setZone] = useState('')
   const [newRoom, setNewRoom] = useState('')
   const [roomDrafts, setRoomDrafts] = useState<Record<string, string>>({})
@@ -258,6 +260,91 @@ export function BindexScreen({
                     </Text>
                   </TouchableOpacity>
                 )}
+                <TouchableOpacity onPress={() => setEmojiPickerOpen(true)} style={s.row}>
+                  <Text style={{ color: colors.ink }}>{emoji || '📦'} Choose bin emoji</Text>
+                </TouchableOpacity>
+                <Modal
+                  visible={emojiPickerOpen}
+                  transparent
+                  animationType="slide"
+                  onRequestClose={() => setEmojiPickerOpen(false)}
+                >
+                  <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0008' }}>
+                    <View
+                      style={{
+                        backgroundColor: colors.paper,
+                        padding: 18,
+                        borderTopLeftRadius: 20,
+                        borderTopRightRadius: 20,
+                      }}
+                    >
+                      <Text style={{ color: colors.ink, fontSize: 18 }}>Choose bin emoji</Text>
+                      <TextInput
+                        value={emoji}
+                        onChangeText={setEmoji}
+                        placeholder="Type or paste emoji"
+                        style={s.input}
+                      />
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                        {[
+                          '📦',
+                          '🏠',
+                          '🧸',
+                          '👕',
+                          '👟',
+                          '📚',
+                          '🍽️',
+                          '🧹',
+                          '🛠️',
+                          '🎨',
+                          '🎄',
+                          '🏕️',
+                          '⚽',
+                          '🎮',
+                          '💡',
+                          '🧺',
+                          '🧳',
+                          '🪴',
+                          '🚲',
+                          '🐾',
+                          '💊',
+                          '🧴',
+                          '🧻',
+                          '🔌',
+                          '🧵',
+                          '🪣',
+                          '🧯',
+                          '🪜',
+                          '🎁',
+                          '🗃️',
+                          '🧊',
+                          '🪑',
+                        ].map((e) => (
+                          <TouchableOpacity
+                            key={e}
+                            onPress={() => {
+                              setEmoji(e)
+                              setEmojiPickerOpen(false)
+                            }}
+                            style={{ width: '16%', padding: 8, alignItems: 'center' }}
+                          >
+                            <Text style={{ fontSize: 26 }}>{e}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setEmoji('')
+                          setEmojiPickerOpen(false)
+                        }}
+                      >
+                        <Text style={{ padding: 10, color: colors.accent }}>
+                          Use automatic icon
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </Modal>
                 {field(zone, setZone, 'Shelf or zone')}
                 {field(items, setItems, 'Items separated by commas')}
                 {button(Plus, 'Add bin', () => {
@@ -267,11 +354,18 @@ export function BindexScreen({
                       'Add a room first',
                       'Go to Rooms and add a room before adding a bin.',
                     )
-                  void addBin({ name: name.trim(), room: selectedRoom, zoneLabel: zone, items })
+                  void addBin({
+                    name: name.trim(),
+                    room: selectedRoom,
+                    zoneLabel: zone,
+                    iconKey: emoji.trim() || 'package',
+                    items,
+                  })
                     .then(() => {
                       setName('')
                       setItems('')
                       setZone('')
+                      setEmoji('')
                     })
                     .catch((e) => Alert.alert(e.message))
                 })}

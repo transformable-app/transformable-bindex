@@ -21,6 +21,7 @@ import {
   Settings,
   X,
 } from 'lucide-react'
+import { isBinEmoji } from '@/lib/bindex/emoji'
 import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
 import { api, inventory, ref, homePath, type Account, type Inventory } from './account'
@@ -35,6 +36,48 @@ type Bin = (typeof demoContainers)[number]
 type Appearance = 'light' | 'dark' | 'system'
 const tabs = ['Home', 'Rooms', 'Scan', 'Checklists', 'Settings']
 
+function EmojiOptions() {
+  return (
+    <div aria-label="Emoji choices" className="bin-emoji-options">
+      {[
+        '📦',
+        '🏠',
+        '👕',
+        '👟',
+        '📚',
+        '🧸',
+        '🛠️',
+        '🎮',
+        '🎄',
+        '🧺',
+        '🧳',
+        '🪴',
+        '🐾',
+        '💡',
+        '🎁',
+        '🪑',
+      ].map((e) => (
+        <button
+          key={e}
+          type="button"
+          aria-label={e}
+          className="bin-emoji-option"
+          onClick={(ev) => {
+            const input = ev.currentTarget.parentElement?.parentElement?.querySelector(
+              'input[name="iconKey"]',
+            ) as HTMLInputElement | null
+            if (input) {
+              input.value = e
+              input.dispatchEvent(new Event('input', { bubbles: true }))
+            }
+          }}
+        >
+          {e}
+        </button>
+      ))}
+    </div>
+  )
+}
 export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   const [appearanceReady, setAppearanceReady] = useState(false)
   const [appearance, setAppearance] = useState<Appearance>('system')
@@ -110,7 +153,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         code: b.code,
         zone: b.zoneLabel ?? '',
         color: b.colorHex || '#317863',
-        icon: demoContainers.find((sample) => sample.code === b.code)?.icon ?? '▦',
+        icon: isBinEmoji(b.iconKey)
+          ? b.iconKey
+          : (demoContainers.find((sample) => sample.code === b.code)?.icon ?? '▦'),
         room: next?.rooms.find((r) => r.id === ref(b.room ?? ''))?.name ?? 'Unassigned',
         items: next?.items.filter((i) => ref(i.container) === b.id).map((i) => i.name) ?? [],
       })),
@@ -234,6 +279,11 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const name = String(form.get('name') || '').trim()
+    const iconKey = String(form.get('iconKey') || '').trim() || 'package'
+    if (iconKey !== 'package' && !isBinEmoji(iconKey)) {
+      setError('Choose an emoji for the bin icon.')
+      return
+    }
     const selectedRoom = String(form.get('room') || '').trim()
     const itemNames = String(form.get('items') || '')
       .split(',')
@@ -249,7 +299,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
           items: itemNames,
           zone: String(form.get('zone') || ''),
           color: '#317863',
-          icon: '▦',
+          icon: isBinEmoji(iconKey) ? iconKey : '▦',
         },
         ...bins,
       ])
@@ -282,6 +332,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         room: location.id,
         code: generateCode(),
         name,
+        iconKey,
         zoneLabel: String(form.get('zone') || ''),
         items: itemNames,
       })
@@ -905,11 +956,17 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   const name = String(new FormData(event.currentTarget).get('name')).trim()
                   if (!name) return
                   const form = new FormData(event.currentTarget)
+                  const iconKey = String(form.get('iconKey') || '').trim() || 'package'
+                  if (iconKey !== 'package' && !isBinEmoji(iconKey)) {
+                    setError('Choose an emoji for the bin icon.')
+                    return
+                  }
                   void save(async () => {
                     await api(
                       'mobile/v1/containers/' + activeBin.id,
                       {
                         name,
+                        iconKey,
                         room: String(form.get('room') || '') || null,
                         zoneLabel: String(form.get('zoneLabel') || ''),
                       },
@@ -920,6 +977,17 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   })
                 }}
               >
+                <label>
+                  Emoji icon (blank for automatic)
+                  <input
+                    name="iconKey"
+                    aria-label="Bin emoji icon"
+                    defaultValue={isBinEmoji(activeBin.iconKey) ? activeBin.iconKey : ''}
+                    placeholder="📦"
+                    maxLength={32}
+                  />
+                  <EmojiOptions />
+                </label>
                 <input aria-label="Bin name" name="name" defaultValue={selected.name} required />
                 <select name="room" aria-label="Bin room" defaultValue={ref(activeBin.room ?? '')}>
                   <option value="">Unassigned</option>
@@ -1043,6 +1111,11 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 to save bins.
               </div>
             )}
+            <label>
+              Emoji icon (optional)
+              <input name="iconKey" aria-label="Bin emoji icon" placeholder="📦" maxLength={32} />
+              <EmojiOptions />
+            </label>
             <label>
               Container name
               <input name="name" required placeholder="Camping gear" />

@@ -53,6 +53,9 @@ html[data-theme='dark'] .bindex-shell {
 @media print { .bindex-shell { background: #fff; color: #192d26; } }
 
 .bin-edit-form { flex-wrap: wrap; gap: 8px; }
+.bin-emoji-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bin-emoji-option { min-width: 38px; min-height: 38px; padding: 6px; border: 1px solid var(--gallery-border); border-radius: 8px; background: var(--gallery-surface); cursor: pointer; font-size: 20px; }
+.bin-emoji-option:hover { background: var(--gallery-selected); }
 .bin-edit-form input, .bin-edit-form select { flex: 1 1 160px; min-width: 0; padding: 10px; border: 1px solid var(--gallery-border); border-radius: 8px; color: var(--gallery-ink); background: var(--gallery-surface); }
 .room-list .scan-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
 .room-list .scan-form input { flex: 1 1 140px; min-width: 0; }

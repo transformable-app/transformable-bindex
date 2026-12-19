@@ -1,3 +1,4 @@
+import { isBinEmoji } from '@web/lib/bindex/emoji'
 import { FREE_MAX_CONTAINERS } from '@web/lib/bindex/pricing'
 import React, {
   createContext,
@@ -63,7 +64,10 @@ const sample: Inventory = {
   checklists: [{ id: 'demo-checklist', title: 'Pack for the move', entries: [] }],
 }
 type Ctx = {
-  updateBin: (id: string, input: { name: string; room: string; zoneLabel: string }) => Promise<void>
+  updateBin: (
+    id: string,
+    input: { name: string; room: string; zoneLabel: string; iconKey?: string },
+  ) => Promise<void>
   deleteBin: (id: string) => Promise<void>
   renameRoom: (id: string, name: string) => Promise<void>
   deleteRoom: (id: string) => Promise<void>
@@ -72,7 +76,13 @@ type Ctx = {
   loading: boolean
   offline: boolean
   refresh: () => Promise<void>
-  addBin: (input: { name: string; room: string; zoneLabel: string; items: string }) => Promise<void>
+  addBin: (input: {
+    name: string
+    room: string
+    zoneLabel: string
+    items: string
+    iconKey?: string
+  }) => Promise<void>
   addRoom: (name: string) => Promise<void>
   addList: (title: string, bins: string[], customItems?: string[]) => Promise<void>
   renameList: (listId: string, title: string) => Promise<void>
@@ -231,8 +241,13 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       void cacheStorage.set(cacheKeys.inventory(`bindex:${session.id}`), data)
   }, [data, loading, session?.id, isDemoMode])
   const updateBin = useCallback(
-    async (id: string, input: { name: string; room: string; zoneLabel: string }) => {
+    async (
+      id: string,
+      input: { name: string; room: string; zoneLabel: string; iconKey?: string },
+    ) => {
       if (!input.name.trim()) throw new Error('Enter a bin name.')
+      if (input.iconKey !== undefined && input.iconKey !== 'package' && !isBinEmoji(input.iconKey))
+        throw new Error('Choose an emoji for the bin icon.')
       const room = data.rooms.find((r) => r.id === input.room)
       if (!isDemoMode)
         await request(`/api/mobile/v1/containers/${id}`, 'PATCH', {
@@ -250,6 +265,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
                 room: room?.name ?? 'Unassigned',
                 roomId: room?.id,
                 zoneLabel: input.zoneLabel,
+                ...(input.iconKey !== undefined ? { iconKey: input.iconKey } : {}),
               }
             : b,
         ),
@@ -317,7 +333,15 @@ export function InventoryProvider({ children }: PropsWithChildren) {
     [isDemoMode, mutate, data.home.id],
   )
   const addBin = useCallback(
-    async (input: { name: string; room: string; zoneLabel: string; items: string }) => {
+    async (input: {
+      name: string
+      room: string
+      zoneLabel: string
+      items: string
+      iconKey?: string
+    }) => {
+      if (input.iconKey !== undefined && input.iconKey !== 'package' && !isBinEmoji(input.iconKey))
+        throw new Error('Choose an emoji for the bin icon.')
       if (
         !data.home.id ||
         data.containers.length >=
@@ -339,7 +363,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         roomId: room?.id,
         zoneLabel: input.zoneLabel,
         colorHex: '#317863',
-        iconKey: 'package',
+        iconKey: input.iconKey || 'package',
         items: names.map((name, i) => ({ id: `${code}-${i}`, name, quantity: 1 })),
       }
       if (isDemoMode) {
@@ -354,6 +378,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
           room: room.id,
           name: input.name,
           zoneLabel: input.zoneLabel,
+          ...(input.iconKey !== undefined ? { iconKey: input.iconKey } : {}),
           code,
           items: names,
           clientId: localId,

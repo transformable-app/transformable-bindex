@@ -1,10 +1,11 @@
 import { demoContainers } from '@web/lib/bindex/demoInventory'
+import { isBinEmoji } from '@web/lib/bindex/emoji'
 import type { Bin } from './InventoryContext'
 
 const icons = ['📦', '◆', '●', '▤', '★', '▲', '▣', '✳', '⬟', '◉', '✚', '▦', '☀', '♥', '◈', '✿']
 
 export function binIcon({ code, iconKey }: Pick<Bin, 'code' | 'iconKey'>): string {
-  if (iconKey && /^\p{Symbol}\uFE0F?$/u.test(iconKey)) return iconKey
+  if (isBinEmoji(iconKey) || /^\p{Symbol}\uFE0F?$/u.test(iconKey)) return iconKey
 
   const sample = demoContainers.find((bin) => bin.code === code)
   if (sample) return sample.icon
