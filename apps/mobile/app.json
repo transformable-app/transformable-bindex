@@ -19,14 +19,34 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.transformable.bindex",
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "associatedDomains": [
+        "applinks:bindex.formable.app"
+      ]
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#18654e"
       },
-      "package": "app.transformable.bindex"
+      "package": "app.transformable.bindex",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "bindex.formable.app",
+              "pathPrefix": "/bin/"
+            }
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -34,6 +54,7 @@
     "plugins": [
       "expo-router",
       "./plugins/withBindexFmt",
+      "./plugins/withBindexLinks",
       "expo-secure-store",
       [
         "expo-image-picker",

@@ -1,5 +1,7 @@
 'use client'
 
+import { binLink } from '@/lib/bindex/links'
+
 import { formatCode } from '@/lib/bindex/codes'
 import { qrSvgPath } from '@/lib/bindex/qr'
 
@@ -11,7 +13,7 @@ export type PrintLabelProps = {
 }
 
 export function QrCodeSvg({ value, className }: { value: string; className?: string }) {
-  const { viewBoxSize, path } = qrSvgPath(value, 2)
+  const { viewBoxSize, path } = qrSvgPath(value, 4)
   return (
     <svg
       className={className}
@@ -31,7 +33,7 @@ export function PrintLabel({ code, name, room, zone }: PrintLabelProps) {
   const location = zone ? `${room} · ${zone}` : room
   return (
     <div className="print-label">
-      <QrCodeSvg value={labelCode} className="label-qr" />
+      <QrCodeSvg value={binLink(code)} className="label-qr" />
       <div>
         <b>{labelCode}</b>
         <h3>{name}</h3>

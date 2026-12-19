@@ -1,3 +1,4 @@
+import { parseBinCode } from '@web/lib/bindex/links'
 import React, { useState } from 'react'
 import {
   Alert,
@@ -21,7 +22,14 @@ export default function Scan() {
   const [locked, setLocked] = useState(false)
 
   const find = (raw: string) => {
-    const code = raw.toUpperCase().replace(/^BX-/, '').slice(-4)
+    const code = parseBinCode(raw)
+    if (!code) {
+      Alert.alert(
+        'Invalid label',
+        'Scan a Bindex QR code or enter BX- followed by four characters.',
+      )
+      return
+    }
     const bin = data.containers.find((x) => x.code === code)
     if (bin) router.push({ pathname: '/container/[id]', params: { id: bin.id } })
     else Alert.alert('No bin found', `No container matches BX-${code}`)
@@ -70,7 +78,9 @@ export default function Scan() {
             onPress={() => void requestPermission()}
             style={{ padding: 20, backgroundColor: colors.accent, borderRadius: 9 }}
           >
-            <Text style={{ color: colors.accentForeground, textAlign: 'center' }}>Allow camera access</Text>
+            <Text style={{ color: colors.accentForeground, textAlign: 'center' }}>
+              Allow camera access
+            </Text>
           </TouchableOpacity>
         )}
         <Text style={{ color: colors.dim, marginTop: 22, marginBottom: 8 }}>

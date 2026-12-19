@@ -18,6 +18,7 @@ import {
 import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
 import { api, inventory, ref, homePath, type Account, type Inventory } from './account'
+import { parseBinCode } from '@/lib/bindex/links'
 import { generateCode } from '@/lib/bindex/codes'
 import { PrintLabel } from './PrintLabel'
 import type { Home as HomeDoc, Room, Checklist } from '@/payload-types'
@@ -28,7 +29,7 @@ type Bin = (typeof demoContainers)[number]
 type Appearance = 'light' | 'dark' | 'system'
 const tabs = ['Home', 'Rooms', 'Scan', 'Checklists', 'Settings']
 
-export function GalleryWorkspace() {
+export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   const [appearanceReady, setAppearanceReady] = useState(false)
   const [appearance, setAppearance] = useState<Appearance>('system')
   useEffect(() => {
@@ -130,6 +131,17 @@ export function GalleryWorkspace() {
       active = false
     }
   }, [])
+  useEffect(() => {
+    if (!linkedCode || user === undefined) return
+    if (!user) {
+      setPanel('login')
+      return
+    }
+    if (!snapshot) return
+    const match = bins.find((bin) => parseBinCode(bin.code) === linkedCode)
+    if (match) setSelected(match)
+    else setError('This bin is not available in your inventory.')
+  }, [linkedCode, user, snapshot, bins])
   async function save(action: () => Promise<void>) {
     if (busy) return
     setBusy(true)
@@ -448,7 +460,7 @@ export function GalleryWorkspace() {
                 className="scan-form"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  const code = scanCode.toUpperCase().replace(/^BX-/, '')
+                  const code = parseBinCode(scanCode)
                   setSelected(bins.find((bin) => bin.code === code) ?? null)
                 }}
               >

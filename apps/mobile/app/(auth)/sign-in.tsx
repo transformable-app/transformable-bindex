@@ -10,7 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { router } from 'expo-router'
+import { parseBinCode } from '@web/lib/bindex/links'
+import { router, useLocalSearchParams } from 'expo-router'
 import { ArrowRight, KeyRound, Server, Package } from 'lucide-react-native'
 import { useSession } from '@/auth/AuthProvider'
 import { useServer } from '@/config/ServerProvider'
@@ -19,6 +20,8 @@ import { fonts } from '@/theme/tokens'
 import { Boxes } from 'lucide-react-native'
 
 export default function SignInScreen() {
+  const { binCode } = useLocalSearchParams<{ binCode?: string }>()
+  const destination = typeof binCode === 'string' ? parseBinCode(binCode) : null
   const { colors } = useTheme()
   const auth = useSession()
   const server = useServer()
@@ -33,7 +36,11 @@ export default function SignInScreen() {
     setError(null)
     try {
       await auth.signIn(email.trim(), password)
-      router.replace('/(tabs)')
+      router.replace(
+        destination
+          ? { pathname: '/bin/[code]', params: { code: `BX-${destination}` } }
+          : '/(tabs)',
+      )
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Sign-in failed. Please try again.')
     } finally {
@@ -186,7 +193,9 @@ export default function SignInScreen() {
               ]}
             >
               <Package size={16} color={colors.ink} />
-              <Text style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}>
+              <Text
+                style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}
+              >
                 Explore sample bins
               </Text>
             </TouchableOpacity>

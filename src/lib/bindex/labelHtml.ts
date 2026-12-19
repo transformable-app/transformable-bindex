@@ -1,3 +1,4 @@
+import { binLink } from './links'
 import { formatCode } from './codes'
 import { qrSvgMarkup } from './qr'
 
@@ -20,7 +21,12 @@ function escapeHtml(value: string): string {
 export function buildLabelSheetHtml(containers: PrintableLabelBin[]): string {
   const labels = containers.map((b) => {
     const code = formatCode(b.code)
-    const qr = qrSvgMarkup(code, { size: 96, margin: 2, dark: '#17251e', light: '#ffffff' })
+    const qr = qrSvgMarkup(binLink(code), {
+      size: 96,
+      margin: 4,
+      dark: '#17251e',
+      light: '#ffffff',
+    })
     const location = b.zoneLabel ? `${b.room} · ${b.zoneLabel}` : b.room
     return `<div style="border:1px dashed #888;padding:14px;min-height:120px;display:flex;align-items:center;gap:14px;break-inside:avoid;box-sizing:border-box">${qr}<div style="min-width:0"><b style="font-family:monospace;font-size:12px;letter-spacing:1px">${escapeHtml(code)}</b><h3 style="margin:6px 0 4px;font-size:15px">${escapeHtml(b.name)}</h3><p style="margin:0;font-size:12px;color:#56645f">${escapeHtml(location)}</p></div></div>`
   })

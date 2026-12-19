@@ -1,3 +1,4 @@
+import { binLink } from '@web/lib/bindex/links'
 import React from 'react'
 import { SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
@@ -24,7 +25,7 @@ export default function Labels() {
         <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
           {data.containers.map((b) => {
             const code = formatCode(b.code)
-            const { viewBoxSize, path } = qrSvgPath(code, 2)
+            const { viewBoxSize, path } = qrSvgPath(binLink(code), 4)
             const location = b.zoneLabel ? `${b.room} · ${b.zoneLabel}` : b.room
             return (
               <View
