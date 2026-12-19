@@ -25,9 +25,42 @@ import { FREE_MAX_CONTAINERS } from '@/lib/bindex/pricing'
 import './gallery.css'
 
 type Bin = (typeof demoContainers)[number]
+type Appearance = 'light' | 'dark' | 'system'
 const tabs = ['Home', 'Rooms', 'Scan', 'Checklists', 'Settings']
 
 export function GalleryWorkspace() {
+  const [appearanceReady, setAppearanceReady] = useState(false)
+  const [appearance, setAppearance] = useState<Appearance>('system')
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('bindex-theme')
+      if (saved === 'light' || saved === 'dark') setAppearance(saved)
+    } catch {
+      /* Keep the system preference when storage is unavailable. */
+    }
+    setAppearanceReady(true)
+  }, [])
+  useEffect(() => {
+    if (!appearanceReady) return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const theme = appearance === 'system' ? (media.matches ? 'dark' : 'light') : appearance
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+    }
+    apply()
+    media.addEventListener('change', apply)
+    return () => media.removeEventListener('change', apply)
+  }, [appearance, appearanceReady])
+  function changeAppearance(value: Appearance) {
+    try {
+      if (value === 'system') localStorage.removeItem('bindex-theme')
+      else localStorage.setItem('bindex-theme', value)
+    } catch {
+      /* The selection still applies for this session. */
+    }
+    setAppearance(value)
+  }
   const [bins, setBins] = useState<Bin[]>(demoContainers)
   const [tab, setTab] = useState('Home')
   const [room, setRoom] = useState('All rooms')
@@ -465,6 +498,20 @@ export function GalleryWorkspace() {
                 </div>
               </div>
               <div className="settings-list">
+                <div className="appearance-setting">
+                  <label htmlFor="bindex-appearance">
+                    Appearance<small>Choose how Bindex looks on this device.</small>
+                  </label>
+                  <select
+                    id="bindex-appearance"
+                    value={appearance}
+                    onChange={(event) => changeAppearance(event.target.value as Appearance)}
+                  >
+                    <option value="system">System</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </div>
                 <button onClick={() => setTab('Labels')}>
                   <span>
                     <Printer />

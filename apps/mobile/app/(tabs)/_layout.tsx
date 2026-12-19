@@ -38,8 +38,12 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
+        tabBarActiveTintColor: colors.selected,
         tabBarInactiveTintColor: colors.dim,
+        tabBarItemStyle: {
+          borderRadius: 9,
+        },
+        tabBarActiveBackgroundColor: colors.hover,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.rule,

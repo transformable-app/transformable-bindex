@@ -60,7 +60,7 @@ export default function Labels() {
           onPress={() => void printContainerLabels(data.containers)}
           style={{ padding: 15, backgroundColor: colors.accent, borderRadius: 9, marginTop: 12 }}
         >
-          <Text style={{ color: 'white', textAlign: 'center', fontWeight: '700' }}>
+          <Text style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}>
             Print label sheet
           </Text>
         </TouchableOpacity>

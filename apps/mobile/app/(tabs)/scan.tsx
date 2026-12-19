@@ -70,7 +70,7 @@ export default function Scan() {
             onPress={() => void requestPermission()}
             style={{ padding: 20, backgroundColor: colors.accent, borderRadius: 9 }}
           >
-            <Text style={{ color: 'white', textAlign: 'center' }}>Allow camera access</Text>
+            <Text style={{ color: colors.accentForeground, textAlign: 'center' }}>Allow camera access</Text>
           </TouchableOpacity>
         )}
         <Text style={{ color: colors.dim, marginTop: 22, marginBottom: 8 }}>
@@ -93,7 +93,7 @@ export default function Scan() {
           onPress={() => find(manual)}
           style={{ padding: 14, backgroundColor: colors.accent, borderRadius: 8, marginTop: 10 }}
         >
-          <Text style={{ color: 'white', textAlign: 'center' }}>Find bin</Text>
+          <Text style={{ color: colors.accentForeground, textAlign: 'center' }}>Find bin</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

@@ -116,7 +116,7 @@ export default function ContainerDetail() {
           }}
           style={{ backgroundColor: colors.accent, padding: 14, borderRadius: 8, marginTop: 10 }}
         >
-          <Text style={{ color: 'white', textAlign: 'center', fontWeight: '700' }}>Add item</Text>
+          <Text style={{ color: colors.accentForeground, textAlign: 'center', fontWeight: '700' }}>Add item</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => void printContainerLabels([bin])}

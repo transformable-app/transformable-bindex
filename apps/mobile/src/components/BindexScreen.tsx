@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import {
   Alert,
   FlatList,
+  Linking,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native'
 import { router } from 'expo-router'
+import Constants from 'expo-constants'
 import * as FileSystem from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { useInventory } from '@/lib/InventoryContext'
@@ -67,7 +69,7 @@ export function BindexScreen({
             : 'Settings'
   const button = (label: string, fn: () => void) => (
     <TouchableOpacity onPress={fn} style={[s.button, { backgroundColor: colors.accent }]}>
-      <Text style={s.buttonText}>{label}</Text>
+      <Text style={[s.buttonText, { color: colors.accentForeground }]}>{label}</Text>
     </TouchableOpacity>
   )
   const field = (value: string, onChangeText: (x: string) => void, placeholder: string) => (
@@ -141,7 +143,7 @@ export function BindexScreen({
                     { backgroundColor: filter === x ? colors.accent : colors.surface },
                   ]}
                 >
-                  <Text style={{ color: filter === x ? 'white' : colors.ink }}>{x}</Text>
+                  <Text style={{ color: filter === x ? colors.accentForeground : colors.ink }}>{x}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -240,6 +242,20 @@ export function BindexScreen({
             </Text>
             {button('Server settings', () => router.push('/(auth)/server-setup'))}
             {button('Sign out', () => void signOut())}
+            <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', letterSpacing: 1.4, marginTop: 20 }}>
+              ABOUT BINDEX
+            </Text>
+            <Text style={{ color: colors.dim, fontSize: 13, lineHeight: 19 }}>
+              Bindex helps you organize your home inventory, find items by bin, and keep your inventory in sync with your self-hosted Payload server.
+            </Text>
+            <Text style={{ color: colors.dim, fontSize: 12, marginTop: 4 }}>
+              Bindex · {Constants.expoConfig?.version ?? '0.1.0'}
+            </Text>
+            {button('bindex.formable.app', () => {
+              void Linking.openURL('https://bindex.formable.app').catch(() =>
+                Alert.alert('Could not open website', 'Please try again later.'),
+              )
+            })}
           </>
         )}
       </ScrollView>
@@ -264,7 +280,7 @@ const s = StyleSheet.create({
     marginVertical: 7,
     alignSelf: 'flex-start',
   },
-  buttonText: { color: 'white', fontWeight: '700' },
+  buttonText: { fontWeight: '700' },
   input: { height: 46, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, marginVertical: 7 },
   chips: { marginVertical: 8, flexGrow: 0 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, marginRight: 8 },

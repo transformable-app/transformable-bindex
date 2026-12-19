@@ -185,8 +185,8 @@ export default function SignInScreen() {
                 { backgroundColor: colors.hero, borderColor: colors.ink },
               ]}
             >
-              <Package size={16} color="#16392b" />
-              <Text style={[styles.secondaryBtnText, { color: '#16392b', fontFamily: fonts.body }]}>
+              <Package size={16} color={colors.ink} />
+              <Text style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}>
                 Explore sample bins
               </Text>
             </TouchableOpacity>
