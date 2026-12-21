@@ -58,6 +58,29 @@ describe('Bindex lifetime', () => {
       )
     }
   })
+  it('preserves the sandbox path only for sandbox checkout', async () => {
+    setup()
+    db.auth.mockResolvedValue({ user: req.user })
+    const request = new Request('https://example.org/api/bindex/checkout')
+    const checkout = async (path: string) => {
+      vi.stubEnv('REVENUECAT_PURCHASE_LINK', 'https://pay.rev.cat/' + path)
+      return (await GET(request)).headers.get('location')
+    }
+    expect(await checkout('sandbox/demo/')).toBe('/pricing?checkout=unavailable&ref=RC05')
+    vi.stubEnv('REVENUECAT_ENVIRONMENT', 'SANDBOX')
+    for (const path of ['sandbox/demo/', 'sandbox/demo', 'sandbox/demo/?app_user_id=other']) {
+      expect(await checkout(path)).toBe('https://pay.rev.cat/sandbox/demo/' + id)
+    }
+    for (const path of [
+      'sandbox',
+      'sandbox/',
+      'sandbox/demo/other',
+      'sandbox/demo%2Fother',
+      'other/demo',
+    ]) {
+      expect(await checkout(path)).toBe('/pricing?checkout=unavailable&ref=RC02')
+    }
+  })
   it('verifies purchases and refunds and ignores unrelated and sandbox events', async () => {
     setup()
     const product_id = 'bindex_lifetime_1999'

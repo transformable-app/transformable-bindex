@@ -82,7 +82,7 @@ export default async function PricingPage({
                       className="rounded-lg border-2 border-[#8b2d20] bg-[#fff0e8] p-3 text-sm font-semibold text-[#712317]"
                     >
                       Checkout is temporarily unavailable. Your plan hasn’t changed.
-                      {ref && /^RC0[1-4]$/.test(ref) && (
+                      {ref && /^RC0[1-5]$/.test(ref) && (
                         <span className="block">Support reference {ref}</span>
                       )}
                     </p>

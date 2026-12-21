@@ -8,10 +8,12 @@ export function purchaseURL(link: string | undefined, id: string) {
   if (!url || url.origin !== 'https://pay.rev.cat' || url.username || url.password || url.hash)
     return null
   // Keep the opaque token intact, including punctuation and URL escapes.
-  const token = url.pathname.replace(/\/$/, '').slice(1)
+  const prefix = url.pathname.startsWith('/sandbox/') ? '/sandbox/' : '/'
+  const token = url.pathname.slice(prefix.length).replace(/\/$/, '')
   if (
     !token ||
     token === 'token' ||
+    token === 'sandbox' ||
     token.includes('/') ||
     /%2f|%5c/i.test(token) ||
     !id ||
@@ -19,7 +21,7 @@ export function purchaseURL(link: string | undefined, id: string) {
     id === '..'
   )
     return null
-  url.pathname = '/' + token + '/' + encodeURIComponent(id)
+  url.pathname = prefix + token + '/' + encodeURIComponent(id)
   url.searchParams.delete('app_user_id')
   return url.href
 }
