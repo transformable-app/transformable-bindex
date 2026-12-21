@@ -1,4 +1,4 @@
-import { isBinEmoji } from '@/lib/bindex/emoji'
+import { isBinEmoji, isChecklistEmoji } from '@/lib/bindex/emoji'
 import { starterEndpoint } from './bindexStarter'
 import type { Endpoint } from 'payload'
 import { normalizeCode } from '@/lib/bindex/codes'
@@ -107,9 +107,15 @@ export const bindexEndpoints: Endpoint[] = [
       })
       if (!home) return Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 })
       const body = (await req.json?.()) as
-        | { title?: string; entries?: { container?: string; title?: string; checked?: boolean }[] }
+        | {
+            title?: string
+            emoji?: string
+            entries?: { emoji?: string; container?: string; title?: string; checked?: boolean }[]
+          }
         | undefined
       const title = typeof body?.title === 'string' ? body.title.trim() : ''
+      if (body?.emoji !== undefined && !isChecklistEmoji(body.emoji))
+        return Response.json({ error: { code: 'INVALID_EMOJI' } }, { status: 400 })
       if (body?.title !== undefined && !title)
         return Response.json({ error: { code: 'INVALID_TITLE' } }, { status: 400 })
       if (!title) {
@@ -132,6 +138,7 @@ export const bindexEndpoints: Endpoint[] = [
           !entry ||
           typeof entry !== 'object' ||
           Array.isArray(entry) ||
+          (entry.emoji != null && !isChecklistEmoji(entry.emoji)) ||
           (entry.container !== undefined &&
             entry.container !== null &&
             typeof entry.container !== 'string') ||
@@ -156,9 +163,11 @@ export const bindexEndpoints: Endpoint[] = [
         data: {
           user: user.id,
           home: homeId,
+          ...(body?.emoji !== undefined ? { emoji: body.emoji || null } : {}),
           title: title || 'Pack for the move',
           kind: title ? 'custom' : 'moving',
           entries: entries.map((e) => ({
+            ...(e.emoji != null ? { emoji: e.emoji || null } : {}),
             ...(e.container ? { container: e.container } : { title: e.title!.trim() }),
             checked: false,
           })),
@@ -316,7 +325,10 @@ export const bindexEndpoints: Endpoint[] = [
     handler: async (req) => {
       const user = requireUser(req)
       if (!user) return Response.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 })
-      const body = (await req.json?.()) as { title?: string; entries?: unknown } | undefined
+      const body = (await req.json?.()) as
+        { title?: string; emoji?: string; entries?: unknown } | undefined
+      if (body?.emoji !== undefined && !isChecklistEmoji(body.emoji))
+        return Response.json({ error: { code: 'INVALID_EMOJI' } }, { status: 400 })
       if (body?.title !== undefined && (typeof body.title !== 'string' || !body.title.trim()))
         return Response.json({ error: { code: 'INVALID_TITLE' } }, { status: 400 })
       let entries: unknown
@@ -339,6 +351,8 @@ export const bindexEndpoints: Endpoint[] = [
           if (!entry || typeof entry !== 'object' || Array.isArray(entry))
             return Response.json({ error: { code: 'INVALID_ENTRY' } }, { status: 400 })
           const e = entry as Record<string, unknown>
+          if (e.emoji != null && !isChecklistEmoji(e.emoji))
+            return Response.json({ error: { code: 'INVALID_EMOJI' } }, { status: 400 })
           const customTitle = typeof e.title === 'string' ? e.title.trim() : ''
           if (!customTitle && !e.container)
             return Response.json({ error: { code: 'INVALID_ENTRY' } }, { status: 400 })
@@ -359,6 +373,7 @@ export const bindexEndpoints: Endpoint[] = [
           }
           normalized.push({
             ...(e.id ? { id: e.id } : {}),
+            ...(e.emoji != null ? { emoji: e.emoji || null } : {}),
             ...(e.container ? { container: e.container } : { title: customTitle }),
             ...(e.checkedAt ? { checkedAt: e.checkedAt } : {}),
             ...(e.note ? { note: e.note } : {}),
@@ -372,6 +387,7 @@ export const bindexEndpoints: Endpoint[] = [
         id: String(req.routeParams?.id ?? ''),
         data: {
           ...(body?.title !== undefined ? { title: body.title.trim() } : {}),
+          ...(body?.emoji !== undefined ? { emoji: body.emoji || null } : {}),
           ...(body?.entries !== undefined ? { entries: entries as never } : {}),
         },
         overrideAccess: false,

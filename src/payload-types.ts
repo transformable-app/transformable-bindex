@@ -5464,11 +5464,13 @@ export interface Checklist {
   user: string | User;
   home: string | Home;
   title: string;
+  emoji?: string | null;
   kind?: ('moving' | 'trip' | 'seasonal' | 'audit' | 'custom') | null;
   entries?:
     | {
         container?: (string | null) | Container;
         title?: string | null;
+        emoji?: string | null;
         checked?: boolean | null;
         checkedAt?: string | null;
         note?: string | null;
@@ -6423,12 +6425,14 @@ export interface ChecklistsSelect<T extends boolean = true> {
   user?: T;
   home?: T;
   title?: T;
+  emoji?: T;
   kind?: T;
   entries?:
     | T
     | {
         container?: T;
         title?: T;
+        emoji?: T;
         checked?: T;
         checkedAt?: T;
         note?: T;

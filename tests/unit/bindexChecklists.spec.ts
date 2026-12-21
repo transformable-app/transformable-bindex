@@ -55,6 +55,33 @@ describe('Checklist creation', () => {
       }),
     )
   })
+  it('creates list and entry emojis', async () => {
+    const req = request({
+      title: 'Trip',
+      emoji: '🧳',
+      entries: [
+        { title: 'Passport', emoji: '🛂' },
+        { container: 'bin', emoji: '🏕️' },
+      ],
+    })
+    expect((await handler(req as unknown as PayloadRequest)).status).toBe(201)
+    expect(req.payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          emoji: '🧳',
+          entries: [
+            { title: 'Passport', emoji: '🛂', checked: false },
+            { container: 'bin', emoji: '🏕️', checked: false },
+          ],
+        }),
+      }),
+    )
+  })
+  it('rejects invalid emoji text', async () => {
+    const req = request({ title: 'Trip', emoji: 'not emoji', entries: [{ title: 'Passport' }] })
+    expect((await handler(req as unknown as PayloadRequest)).status).toBe(400)
+    expect(req.payload.create).not.toHaveBeenCalled()
+  })
   it('rejects entries without a bin or custom title', async () => {
     const req = request({ title: 'Trip', entries: [{ title: '  ' }] })
     expect((await handler(req as unknown as PayloadRequest)).status).toBe(400)
@@ -98,6 +125,17 @@ describe('Checklist management', () => {
         user: req.user,
       }),
     )
+  })
+  it('clears a list emoji with an empty string', async () => {
+    const update = vi.fn().mockResolvedValue({ id: 'list', emoji: null })
+    const req = {
+      user: { id: 'owner' },
+      routeParams: { id: 'list' },
+      json: async () => ({ emoji: '' }),
+      payload: { update },
+    }
+    expect((await patch(req as unknown as PayloadRequest)).status).toBe(200)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ data: { emoji: null } }))
   })
   it('deletes only the checklist with access enforced', async () => {
     const del = vi.fn().mockResolvedValue({})
@@ -143,6 +181,7 @@ describe('Custom-only checklist backend', () => {
             id: 'entry',
             title: ' Milk ',
             checked: true,
+            emoji: '🥛',
             note: 'Store',
             checkedAt: '2026-12-18T00:00:00.000Z',
           },
@@ -162,6 +201,7 @@ describe('Custom-only checklist backend', () => {
               id: 'entry',
               title: 'Milk',
               checked: true,
+              emoji: '🥛',
               note: 'Store',
               checkedAt: '2026-12-18T00:00:00.000Z',
             },

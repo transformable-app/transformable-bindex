@@ -37,7 +37,8 @@ type Inventory = {
   checklists: Array<{
     id: string
     title: string
-    entries: Array<{ container?: string; title?: string; checked: boolean }>
+    emoji?: string | null
+    entries: Array<{ emoji?: string | null; container?: string; title?: string; checked: boolean }>
   }>
 }
 const empty: Inventory = {
@@ -91,6 +92,7 @@ type Ctx = {
   }) => Promise<void>
   addRoom: (name: string) => Promise<void>
   addList: (title: string, bins: string[], customItems?: string[]) => Promise<void>
+  setChecklistEmoji: (listId: string, emoji: string, index?: number) => Promise<void>
   renameList: (listId: string, title: string) => Promise<void>
   deleteList: (listId: string) => Promise<void>
   addCustomItem: (listId: string, title: string) => Promise<void>
@@ -525,6 +527,22 @@ export function InventoryProvider({ children }: PropsWithChildren) {
     },
     [data.checklists, isDemoMode, mutate],
   )
+  const setChecklistEmoji = useCallback(
+    async (listId: string, emoji: string, index?: number) => {
+      const list = data.checklists.find((c) => c.id === listId)
+      if (!list || (index !== undefined && !list.entries[index])) return
+      const change =
+        index === undefined
+          ? { emoji }
+          : { entries: list.entries.map((entry, i) => (i === index ? { ...entry, emoji } : entry)) }
+      if (!isDemoMode) await mutate(`/api/mobile/v1/checklists/${listId}`, 'PATCH', change)
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((c) => (c.id === listId ? { ...c, ...change } : c)),
+      }))
+    },
+    [data.checklists, isDemoMode, mutate],
+  )
   const renameList = useCallback(
     async (listId: string, title: string) => {
       const value = title.trim()
@@ -643,6 +661,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       renameRoom,
       deleteRoom,
       addList,
+      setChecklistEmoji,
       renameList,
       deleteList,
       updateCustomItem,
@@ -672,6 +691,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       renameRoom,
       deleteRoom,
       addList,
+      setChecklistEmoji,
       renameList,
       deleteList,
       updateCustomItem,

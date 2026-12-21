@@ -64,3 +64,10 @@ html[data-theme='dark'] .bindex-shell {
 /* Keep action icons aligned with their labels without affecting cards and filters. */
 :where(.bindex-shell button:has(> svg), .account-dialog button:has(> svg)) { display: inline-flex; align-items: center; gap: 8px; }
 .bindex-shell button > svg, .account-dialog button > svg { flex-shrink: 0; }
+
+.checklist-manage { min-height: 44px; padding: 0 14px; border: 1px solid var(--gallery-border); border-radius: 8px; background: var(--gallery-surface); color: var(--gallery-accent); font-weight: 700; cursor: pointer; }
+.checklist h2 { margin: 16px 18px 8px; }
+.checklist-entry > .checklist-check { min-height: 44px; padding: 8px 18px; }
+.checklist-check > .checklist-label:last-child { color: var(--gallery-ink); font-size: 16px; overflow-wrap: anywhere; }
+.checklist-label .tick { width: 28px; height: 28px; flex: none; font-size: 20px; }
+.checklist .scan-form input[name="emoji"] { flex: 0 0 6rem; text-align: center; }

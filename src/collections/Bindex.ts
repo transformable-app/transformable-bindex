@@ -1,3 +1,4 @@
+import { isChecklistEmoji } from '@/lib/bindex/emoji'
 import {
   APIError,
   type Access,
@@ -350,11 +351,19 @@ export const Items = makeCollection(
   'name',
 )
 
+const checklistEmoji = {
+  name: 'emoji',
+  type: 'text',
+  validate: (value: unknown) =>
+    value == null || isChecklistEmoji(value) || 'Enter one emoji or leave blank.',
+} as const
+
 export const Checklists = makeCollection(
   'checklists',
   [
     ...ownership,
     { name: 'title', type: 'text', required: true },
+    checklistEmoji,
     {
       name: 'kind',
       type: 'select',
@@ -378,6 +387,7 @@ export const Checklists = makeCollection(
       fields: [
         { name: 'container', type: 'relationship', relationTo: 'containers' },
         { name: 'title', type: 'text' },
+        { ...checklistEmoji },
         { name: 'checked', type: 'checkbox', defaultValue: false },
         { name: 'checkedAt', type: 'date' },
         { name: 'note', type: 'text' },

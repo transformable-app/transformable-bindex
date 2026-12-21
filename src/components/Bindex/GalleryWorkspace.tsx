@@ -21,7 +21,7 @@ import {
   Settings,
   X,
 } from 'lucide-react'
-import { isBinEmoji } from '@/lib/bindex/emoji'
+import { isBinEmoji, isChecklistEmoji } from '@/lib/bindex/emoji'
 import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
 import { api, ref, homePath, type Account, type Inventory } from './account'
@@ -113,6 +113,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   }
   const [bins, setBins] = useState<Bin[]>(demoContainers)
   const [tab, setTab] = useState('Home')
+  const [manageChecklists, setManageChecklists] = useState(false)
   const [room, setRoom] = useState('All rooms')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Bin | null>(null)
@@ -121,7 +122,13 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     {
       id: string
       title: string
-      entries: { container?: string; title?: string | null; checked: boolean }[]
+      emoji?: string
+      entries: {
+        emoji?: string | null
+        container?: string
+        title?: string | null
+        checked: boolean
+      }[]
     }[]
   >([])
   const [scanCode, setScanCode] = useState('')
@@ -295,7 +302,13 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     id: string,
     change: {
       title?: string
-      entries?: { container?: string; title?: string | null; checked: boolean }[]
+      emoji?: string
+      entries?: {
+        emoji?: string | null
+        container?: string
+        title?: string | null
+        checked: boolean
+      }[]
     } | null,
   ) {
     void save(async () => {
@@ -739,114 +752,150 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
               <div className="title-row">
                 <div>
                   <h1>Checklists</h1>
-                  <p>Create a list and choose bins to track.</p>
-                </div>
-              </div>
-              {user && limit !== null && snapshot?.checklists.length ? (
-                <p className="settings-note">
-                  Free includes one checklist.{' '}
-                  <a className="account-link" href="/pricing">
-                    Upgrade for unlimited lists
-                  </a>
-                </p>
-              ) : (
-                <form
-                  className="add-form"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    const form = event.currentTarget
-                    const values = new FormData(form)
-                    const title = String(values.get('title') ?? '').trim()
-                    if (!title || busy) return
-                    const entries: {
-                      container?: string
-                      title?: string | null
-                      checked: boolean
-                    }[] = values
-                      .getAll('bins')
-                      .map((value) => ({ container: String(value), checked: false }))
-                    entries.push(
-                      ...String(values.get('items') ?? '')
-                        .split('\n')
-                        .map((title) => title.trim())
-                        .filter(Boolean)
-                        .map((title) => ({ title, checked: false })),
-                    )
-                    void save(async () => {
-                      if (showingSamples)
-                        setSampleLists((lists) => [
-                          ...lists,
-                          { id: `list-${Date.now()}`, title, entries },
-                        ])
-                      else if (snapshot) {
-                        await api(homePath(snapshot.home.id) + '/checklists', { title, entries })
-                        showInventory(await inventory())
-                      }
-                      form.reset()
-                    })
-                  }}
-                >
-                  <label>
-                    List name
-                    <input name="title" required placeholder="New list name" />
-                  </label>
-                  <label>
-                    Custom items
-                    <textarea name="items" placeholder="One item per line" />
-                  </label>
-                  <fieldset>
-                    <legend>Choose bins (optional)</legend>
-                    {bins.map((bin) => (
-                      <label key={bin.code}>
-                        <input
-                          type="checkbox"
-                          name="bins"
-                          value={
-                            snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
-                          }
-                        />
-                        {bin.name}
-                      </label>
+                  <datalist id="checklist-emojis">
+                    {['📦', '🧳', '🏠', '🛒', '🛠️', '🧸', '👕', '📚', '🎁', '⭐'].map((icon) => (
+                      <option key={icon} value={icon} />
                     ))}
-                  </fieldset>
-                  <button className="primary" disabled={busy}>
-                    <Plus size={17} aria-hidden="true" /> Create list
-                  </button>
-                </form>
-              )}
-              {(showingSamples ? sampleLists : (snapshot?.checklists ?? [])).map((list) => (
-                <section key={list.id} className="room-list checklist">
-                  <h2>{list.title}</h2>
+                  </datalist>
+                  {manageChecklists && <p>Create a list and choose bins to track.</p>}
+                </div>
+                <button
+                  type="button"
+                  className="checklist-manage"
+                  onClick={() => setManageChecklists((value) => !value)}
+                >
+                  {manageChecklists ? 'Done' : 'Manage'}
+                </button>
+              </div>
+              {manageChecklists &&
+                (user && limit !== null && snapshot?.checklists.length ? (
+                  <p className="settings-note">
+                    Free includes one checklist.{' '}
+                    <a className="account-link" href="/pricing">
+                      Upgrade for unlimited lists
+                    </a>
+                  </p>
+                ) : (
                   <form
-                    className="scan-form"
+                    className="add-form"
                     onSubmit={(event) => {
                       event.preventDefault()
-                      const title = String(
-                        new FormData(event.currentTarget).get('title') ?? '',
-                      ).trim()
-                      if (title && !busy) manageList(list.id, { title })
+                      const form = event.currentTarget
+                      const values = new FormData(form)
+                      const title = String(values.get('title') ?? '').trim()
+                      if (!title || busy) return
+                      const entries: {
+                        container?: string
+                        title?: string | null
+                        checked: boolean
+                      }[] = values
+                        .getAll('bins')
+                        .map((value) => ({ container: String(value), checked: false }))
+                      entries.push(
+                        ...String(values.get('items') ?? '')
+                          .split('\n')
+                          .map((title) => title.trim())
+                          .filter(Boolean)
+                          .map((title) => ({ title, checked: false })),
+                      )
+                      void save(async () => {
+                        if (showingSamples)
+                          setSampleLists((lists) => [
+                            ...lists,
+                            { id: `list-${Date.now()}`, title, entries },
+                          ])
+                        else if (snapshot) {
+                          await api(homePath(snapshot.home.id) + '/checklists', { title, entries })
+                          showInventory(await inventory())
+                        }
+                        form.reset()
+                      })
                     }}
                   >
-                    <input
-                      key={list.title}
-                      name="title"
-                      aria-label="List title"
-                      defaultValue={list.title}
-                      required
-                    />
-                    <button disabled={busy}>
-                      <Save size={17} aria-hidden="true" /> Save title
+                    <label>
+                      List name
+                      <input name="title" required placeholder="New list name" />
+                    </label>
+                    <label>
+                      Custom items
+                      <textarea name="items" placeholder="One item per line" />
+                    </label>
+                    <fieldset>
+                      <legend>Choose bins (optional)</legend>
+                      {bins.map((bin) => (
+                        <label key={bin.code}>
+                          <input
+                            type="checkbox"
+                            name="bins"
+                            value={
+                              snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
+                            }
+                          />
+                          {bin.name}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <button className="primary" disabled={busy}>
+                      <Plus size={17} aria-hidden="true" /> Create list
                     </button>
                   </form>
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm(`Delete “${list.title}”? Inventory bins will be kept.`))
-                        manageList(list.id, null)
-                    }}
-                  >
-                    <Trash2 size={17} aria-hidden="true" /> Delete list
-                  </button>
+                ))}
+              {(showingSamples ? sampleLists : (snapshot?.checklists ?? [])).map((list) => (
+                <section key={list.id} className="room-list checklist">
+                  <h2>
+                    {list.emoji && list.emoji + ' '}
+                    {list.title}
+                  </h2>
+                  {manageChecklists && (
+                    <>
+                      <form
+                        className="scan-form"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          const title = String(
+                            new FormData(event.currentTarget).get('title') ?? '',
+                          ).trim()
+                          const emoji = String(
+                            new FormData(event.currentTarget).get('emoji') ?? '',
+                          ).trim()
+                          if (!isChecklistEmoji(emoji))
+                            return setError('Enter one emoji or leave it blank.')
+                          if (title && !busy) manageList(list.id, { title, emoji })
+                        }}
+                      >
+                        <input
+                          name="emoji"
+                          aria-label={`Emoji for ${list.title}`}
+                          placeholder="Emoji"
+                          key={`emoji-${list.emoji}`}
+                          defaultValue={list.emoji ?? ''}
+                          maxLength={32}
+                          list="checklist-emojis"
+                        />
+                        <input
+                          key={list.title}
+                          name="title"
+                          aria-label="List title"
+                          defaultValue={list.title}
+                          required
+                        />
+                        <button disabled={busy}>
+                          <Save size={17} aria-hidden="true" /> Save list
+                        </button>
+                      </form>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(`Delete “${list.title}”? Inventory bins will be kept.`)
+                          )
+                            manageList(list.id, null)
+                        }}
+                      >
+                        <Trash2 size={17} aria-hidden="true" /> Delete list
+                      </button>
+                    </>
+                  )}
                   {!list.entries?.length && <p>No items added yet.</p>}
                   {(list.entries ?? []).map((entry, entryIndex) => {
                     const id = entry.container ? ref(entry.container) : ''
@@ -860,8 +909,12 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                       checked: Boolean(e.checked),
                     }))
                     return bin || entry.title ? (
-                      <div key={entryIndex}>
+                      <div key={entryIndex} className="checklist-entry">
                         <button
+                          type="button"
+                          className="checklist-check"
+                          role="checkbox"
+                          aria-checked={Boolean(entry.checked)}
                           disabled={busy}
                           onClick={() =>
                             void save(async () => {
@@ -881,109 +934,136 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                             })
                           }
                         >
-                          <span>
-                            {entry.checked ? '✓' : '○'} {bin?.name ?? entry.title}
+                          <span className="checklist-label">
+                            <span
+                              className={`tick${entry.checked ? ' checked' : ''}`}
+                              aria-hidden="true"
+                            >
+                              {entry.checked ? '✓' : ''}
+                            </span>
+                            {entry.emoji && entry.emoji + ' '}
+                            {bin?.name ?? entry.title}
                           </span>
                         </button>
-                        {!entry.container && (
-                          <form
-                            className="scan-form"
-                            onSubmit={(event) => {
-                              event.preventDefault()
-                              const title = String(
-                                new FormData(event.currentTarget).get('title') ?? '',
-                              ).trim()
-                              if (title && !busy)
+                        {manageChecklists && (
+                          <>
+                            <form
+                              className="scan-form"
+                              onSubmit={(event) => {
+                                event.preventDefault()
+                                const fields = new FormData(event.currentTarget)
+                                const emoji = String(fields.get('emoji') ?? '').trim()
+                                if (!isChecklistEmoji(emoji))
+                                  return setError('Enter one emoji or leave it blank.')
+                                const title = String(fields.get('title') ?? '').trim()
+                                if (!busy && (entry.container || title))
+                                  manageList(list.id, {
+                                    entries: normalized.map((e, i) =>
+                                      i === entryIndex
+                                        ? { ...e, emoji, ...(!entry.container ? { title } : {}) }
+                                        : e,
+                                    ),
+                                  })
+                              }}
+                            >
+                              <input
+                                name="emoji"
+                                aria-label={`Emoji for ${bin?.name ?? entry.title}`}
+                                placeholder="Emoji"
+                                key={`emoji-${entry.emoji}`}
+                                defaultValue={entry.emoji ?? ''}
+                                maxLength={32}
+                                list="checklist-emojis"
+                              />
+                              {!entry.container && (
+                                <input
+                                  key={entry.title}
+                                  name="title"
+                                  aria-label="Item title"
+                                  defaultValue={entry.title ?? ''}
+                                  required
+                                />
+                              )}
+                              <button disabled={busy}>
+                                <Save size={17} aria-hidden="true" /> Save item
+                              </button>
+                            </form>
+                            <button
+                              disabled={busy}
+                              onClick={() =>
                                 manageList(list.id, {
-                                  entries: normalized.map((e, i) =>
-                                    i === entryIndex ? { ...e, title } : e,
-                                  ),
+                                  entries: normalized.filter((_, i) => i !== entryIndex),
                                 })
-                            }}
-                          >
-                            <input
-                              key={entry.title}
-                              name="title"
-                              aria-label="Item title"
-                              defaultValue={entry.title ?? ''}
-                              required
-                            />
-                            <button disabled={busy}>
-                              <Save size={17} aria-hidden="true" /> Save item
+                              }
+                            >
+                              <Trash2 size={17} aria-hidden="true" /> Remove entry
                             </button>
-                          </form>
+                          </>
                         )}
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            manageList(list.id, {
-                              entries: normalized.filter((_, i) => i !== entryIndex),
-                            })
-                          }
-                        >
-                          <Trash2 size={17} aria-hidden="true" /> Remove entry
-                        </button>
                       </div>
                     ) : null
                   })}
-                  <form
-                    className="scan-form"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      const form = event.currentTarget
-                      const values = new FormData(form)
-                      const id = String(values.get('bin') ?? '')
-                      const title = String(values.get('item') ?? '').trim()
-                      if ((!id && !title) || busy) return
-                      const entries = [
-                        ...(list.entries ?? []).map((e) => ({
-                          ...e,
-                          container: e.container ? ref(e.container) : undefined,
-                          checked: Boolean(e.checked),
-                        })),
-                        ...(id ? [{ container: id, checked: false }] : []),
-                        ...(title ? [{ title, checked: false }] : []),
-                      ]
-                      void save(async () => {
-                        if (showingSamples)
-                          setSampleLists((lists) =>
-                            lists.map((l) => (l.id === list.id ? { ...l, entries } : l)),
+                  {manageChecklists && (
+                    <form
+                      className="scan-form"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        const form = event.currentTarget
+                        const values = new FormData(form)
+                        const id = String(values.get('bin') ?? '')
+                        const title = String(values.get('item') ?? '').trim()
+                        if ((!id && !title) || busy) return
+                        const entries = [
+                          ...(list.entries ?? []).map((e) => ({
+                            ...e,
+                            container: e.container ? ref(e.container) : undefined,
+                            checked: Boolean(e.checked),
+                          })),
+                          ...(id ? [{ container: id, checked: false }] : []),
+                          ...(title ? [{ title, checked: false }] : []),
+                        ]
+                        void save(async () => {
+                          if (showingSamples)
+                            setSampleLists((lists) =>
+                              lists.map((l) => (l.id === list.id ? { ...l, entries } : l)),
+                            )
+                          else {
+                            await api('mobile/v1/checklists/' + list.id, { entries }, 'PATCH')
+                            showInventory(await inventory())
+                          }
+                        })
+                      }}
+                    >
+                      <input name="item" aria-label="Custom item" placeholder="Custom item" />
+                      <select name="bin" aria-label="Bin to add">
+                        <option value="">Choose a bin</option>
+                        {bins
+                          .filter(
+                            (bin) =>
+                              !(list.entries ?? []).some(
+                                (e) =>
+                                  (e.container ? ref(e.container) : '') ===
+                                  (snapshot?.containers.find((b) => b.code === bin.code)?.id ??
+                                    bin.code),
+                              ),
                           )
-                        else {
-                          await api('mobile/v1/checklists/' + list.id, { entries }, 'PATCH')
-                          showInventory(await inventory())
-                        }
-                      })
-                    }}
-                  >
-                    <input name="item" aria-label="Custom item" placeholder="Custom item" />
-                    <select name="bin" aria-label="Bin to add">
-                      <option value="">Choose a bin</option>
-                      {bins
-                        .filter(
-                          (bin) =>
-                            !(list.entries ?? []).some(
-                              (e) =>
-                                (e.container ? ref(e.container) : '') ===
-                                (snapshot?.containers.find((b) => b.code === bin.code)?.id ??
-                                  bin.code),
-                            ),
-                        )
-                        .map((bin) => (
-                          <option
-                            key={bin.code}
-                            value={
-                              snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
-                            }
-                          >
-                            {bin.name}
-                          </option>
-                        ))}
-                    </select>
-                    <button disabled={busy}>
-                      <Plus size={17} aria-hidden="true" /> Add to list
-                    </button>
-                  </form>
+                          .map((bin) => (
+                            <option
+                              key={bin.code}
+                              value={
+                                snapshot?.containers.find((b) => b.code === bin.code)?.id ??
+                                bin.code
+                              }
+                            >
+                              {bin.name}
+                            </option>
+                          ))}
+                      </select>
+                      <button disabled={busy}>
+                        <Plus size={17} aria-hidden="true" /> Add to list
+                      </button>
+                    </form>
+                  )}
                 </section>
               ))}
             </>

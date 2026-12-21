@@ -1,3 +1,4 @@
+import { isChecklistEmoji } from '@web/lib/bindex/emoji'
 import React, { useState } from 'react'
 import Constants from 'expo-constants'
 import {
@@ -14,6 +15,7 @@ import {
   View,
 } from 'react-native'
 import {
+  Check,
   ChevronDown,
   Download,
   Globe,
@@ -83,6 +85,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
     toggle,
     addList,
     renameList,
+    setChecklistEmoji,
     deleteList,
     updateCustomItem,
     removeEntry,
@@ -98,6 +101,14 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
   const [customItems, setCustomItems] = useState('')
   const [newCustomItem, setNewCustomItem] = useState<Record<string, string>>({})
   const [savingList, setSavingList] = useState(false)
+  const [emojiEditor, setEmojiEditor] = useState<{
+    listId: string
+    index?: number
+    value: string
+    label: string
+  } | null>(null)
+  const [savingEmoji, setSavingEmoji] = useState(false)
+  const [manageChecklists, setManageChecklists] = useState(false)
   const [query, setQuery] = useState('')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
@@ -676,87 +687,231 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
         )}
         {page === 'checklists' && (
           <>
-            {field(listTitle, setListTitle, 'New list name')}
-            <Text style={{ color: colors.dim }}>Add custom items and optionally choose bins</Text>
-            <TextInput
-              value={customItems}
-              onChangeText={setCustomItems}
-              placeholder="Custom items, one per line"
-              multiline
+            <Modal
+              transparent
+              visible={!!emojiEditor}
+              animationType="fade"
+              onRequestClose={() => !savingEmoji && setEmojiEditor(null)}
+            >
+              {emojiEditor && (
+                <View style={{ flex: 1, backgroundColor: '#0007', padding: 24, paddingTop: '25%' }}>
+                  <View
+                    style={{
+                      backgroundColor: colors.surface,
+                      padding: 18,
+                      gap: 12,
+                      borderRadius: 16,
+                    }}
+                  >
+                    <Text numberOfLines={2} style={{ color: colors.ink, fontWeight: '600' }}>
+                      Emoji for {emojiEditor.label}
+                    </Text>
+                    <TextInput
+                      accessibilityLabel="Checklist emoji"
+                      value={emojiEditor.value}
+                      selectTextOnFocus
+                      autoCorrect={false}
+                      maxLength={32}
+                      placeholder="Emoji"
+                      placeholderTextColor={colors.dim}
+                      onChangeText={(value) => setEmojiEditor({ ...emojiEditor, value })}
+                      style={{
+                        fontSize: 26,
+                        textAlign: 'center',
+                        padding: 8,
+                        borderWidth: 1,
+                        borderColor: colors.rule,
+                        color: colors.ink,
+                        borderRadius: 8,
+                      }}
+                    />
+                    <View
+                      style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}
+                    >
+                      {['📦', '🧳', '🏠', '🛒', '🛠️', '🧸', '👕', '📚', '🎁', '⭐'].map((value) => (
+                        <TouchableOpacity
+                          key={value}
+                          accessibilityRole="button"
+                          onPress={() => setEmojiEditor({ ...emojiEditor, value })}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Text style={{ fontSize: 24 }}>{value}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <TouchableOpacity disabled={savingEmoji} onPress={() => setEmojiEditor(null)}>
+                        <Text style={{ padding: 10, color: colors.ink }}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        disabled={savingEmoji}
+                        onPress={() => setEmojiEditor({ ...emojiEditor, value: '' })}
+                      >
+                        <Text style={{ padding: 10, color: colors.ink }}>Clear</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        disabled={savingEmoji}
+                        onPress={async () => {
+                          const value = emojiEditor.value.trim()
+                          if (!isChecklistEmoji(value))
+                            return Alert.alert('Enter one emoji or leave it blank.')
+                          setSavingEmoji(true)
+                          try {
+                            await setChecklistEmoji(emojiEditor.listId, value, emojiEditor.index)
+                            setEmojiEditor(null)
+                          } catch (error) {
+                            Alert.alert('Could not save emoji', String(error))
+                          } finally {
+                            setSavingEmoji(false)
+                          }
+                        }}
+                      >
+                        <Text style={{ padding: 10, color: colors.accent, fontWeight: '700' }}>
+                          {savingEmoji ? 'Saving…' : 'Save'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              )}
+            </Modal>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                manageChecklists ? 'Done managing checklists' : 'Manage checklists'
+              }
+              onPress={() => setManageChecklists((value) => !value)}
               style={{
-                color: colors.ink,
-                borderColor: colors.rule,
-                borderWidth: 1,
-                padding: 10,
-                marginVertical: 8,
+                alignSelf: 'flex-end',
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                marginBottom: 8,
               }}
-            />
-            {data.containers.map((bin) => (
-              <TouchableOpacity
-                key={bin.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: listBins.includes(bin.id) }}
-                onPress={() =>
-                  setListBins((ids) =>
-                    ids.includes(bin.id) ? ids.filter((id) => id !== bin.id) : [...ids, bin.id],
-                  )
-                }
-                style={[s.row, { borderColor: colors.rule }]}
-              >
-                <Text style={{ color: colors.ink }}>
-                  {listBins.includes(bin.id) ? '✓ ' : '○ '}
-                  {bin.name}
+            >
+              <Text style={{ color: colors.ink, fontWeight: '600' }}>
+                {manageChecklists ? 'Done' : 'Manage'}
+              </Text>
+            </TouchableOpacity>
+            {manageChecklists && (
+              <>
+                {field(listTitle, setListTitle, 'New list name')}
+                <Text style={{ color: colors.dim }}>
+                  Add custom items and optionally choose bins
                 </Text>
-              </TouchableOpacity>
-            ))}
-            {button(Plus, savingList ? 'Saving…' : 'Create list', () => {
-              if (savingList || !listTitle.trim()) return
-              setSavingList(true)
-              void addList(
-                listTitle.trim(),
-                listBins,
-                customItems
-                  .split('\n')
-                  .map((x) => x.trim())
-                  .filter(Boolean),
-              )
-                .then(() => {
-                  setListTitle('')
-                  setListBins([])
-                  setCustomItems('')
-                })
-                .catch((e) => Alert.alert('Could not create list', String(e)))
-                .finally(() => setSavingList(false))
-            })}
+                <TextInput
+                  value={customItems}
+                  onChangeText={setCustomItems}
+                  placeholder="Custom items, one per line"
+                  multiline
+                  style={{
+                    color: colors.ink,
+                    borderColor: colors.rule,
+                    borderWidth: 1,
+                    padding: 10,
+                    marginVertical: 8,
+                  }}
+                />
+                {data.containers.map((bin) => (
+                  <TouchableOpacity
+                    key={bin.id}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: listBins.includes(bin.id) }}
+                    onPress={() =>
+                      setListBins((ids) =>
+                        ids.includes(bin.id) ? ids.filter((id) => id !== bin.id) : [...ids, bin.id],
+                      )
+                    }
+                    style={[s.row, { borderColor: colors.rule }]}
+                  >
+                    <Text style={{ color: colors.ink }}>
+                      {listBins.includes(bin.id) ? '✓ ' : '○ '}
+                      {bin.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                {button(Plus, savingList ? 'Saving…' : 'Create list', () => {
+                  if (savingList || !listTitle.trim()) return
+                  setSavingList(true)
+                  void addList(
+                    listTitle.trim(),
+                    listBins,
+                    customItems
+                      .split('\n')
+                      .map((x) => x.trim())
+                      .filter(Boolean),
+                  )
+                    .then(() => {
+                      setListTitle('')
+                      setListBins([])
+                      setCustomItems('')
+                    })
+                    .catch((e) => Alert.alert('Could not create list', String(e)))
+                    .finally(() => setSavingList(false))
+                })}
+              </>
+            )}
             {data.checklists.map((list) => (
               <View key={list.id}>
-                <TextInput
-                  defaultValue={list.title}
-                  onEndEditing={(e) => {
-                    if (e.nativeEvent.text.trim() && e.nativeEvent.text !== list.title)
-                      void renameList(list.id, e.nativeEvent.text)
-                  }}
-                  style={[
-                    s.binTitle,
-                    {
-                      color: colors.ink,
-                      marginTop: 24,
-                      borderColor: colors.rule,
-                      borderWidth: 1,
-                      padding: 8,
-                    },
-                  ]}
-                />
-                {button(Trash2, 'Delete list', () =>
-                  Alert.alert('Delete list?', `Delete “${list.title}” and its checklist entries?`, [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Delete',
-                      style: 'destructive',
-                      onPress: () => void deleteList(list.id),
-                    },
-                  ]),
+                {!manageChecklists ? (
+                  <Text style={[s.binTitle, { color: colors.ink, marginTop: 24 }]}>
+                    {list.emoji && list.emoji + ' '}
+                    {list.title}
+                  </Text>
+                ) : (
+                  <TextInput
+                    defaultValue={list.title}
+                    onEndEditing={(e) => {
+                      if (e.nativeEvent.text.trim() && e.nativeEvent.text !== list.title)
+                        void renameList(list.id, e.nativeEvent.text)
+                    }}
+                    style={[
+                      s.binTitle,
+                      {
+                        color: colors.ink,
+                        marginTop: 24,
+                        borderColor: colors.rule,
+                        borderWidth: 1,
+                        padding: 8,
+                      },
+                    ]}
+                  />
                 )}
+                {manageChecklists && (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    onPress={() =>
+                      setEmojiEditor({
+                        listId: list.id,
+                        label: list.title,
+                        value: list.emoji ?? '',
+                      })
+                    }
+                  >
+                    <Text style={{ padding: 12, color: colors.accent }}>
+                      {list.emoji ? list.emoji + ' Change emoji' : 'Add emoji'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {manageChecklists &&
+                  button(Trash2, 'Delete list', () =>
+                    Alert.alert(
+                      'Delete list?',
+                      `Delete “${list.title}” and its checklist entries?`,
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Delete',
+                          style: 'destructive',
+                          onPress: () => void deleteList(list.id),
+                        },
+                      ],
+                    ),
+                  )}
                 {!list.entries.length && (
                   <Text style={{ color: colors.dim }}>No items added yet.</Text>
                 )}
@@ -771,11 +926,53 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
                         accessibilityLabel={bin?.name ?? entry.title}
                         accessibilityState={{ checked: entry.checked }}
                         onPress={() => void toggleEntry(list.id, index)}
-                        style={{ padding: 10 }}
+                        style={{
+                          minWidth: 44,
+                          minHeight: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
                       >
-                        <Text style={{ color: colors.ink }}>{entry.checked ? '✓' : '○'}</Text>
+                        <View
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderWidth: 2,
+                            borderRadius: 6,
+                            borderColor: colors.accent,
+                            backgroundColor: entry.checked ? colors.accent : 'transparent',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {entry.checked && (
+                            <Check size={22} color={colors.accentForeground} accessible={false} />
+                          )}
+                        </View>
                       </TouchableOpacity>
-                      {entry.title ? (
+                      {manageChecklists ? (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Emoji for ${bin?.name ?? entry.title}`}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() =>
+                            setEmojiEditor({
+                              listId: list.id,
+                              index,
+                              label: bin?.name ?? entry.title ?? 'Item',
+                              value: entry.emoji ?? '',
+                            })
+                          }
+                        >
+                          <Text style={{ fontSize: 21 }}>{entry.emoji || '☺️'}</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                      {entry.title && manageChecklists ? (
                         <TextInput
                           defaultValue={entry.title}
                           onEndEditing={(e) => {
@@ -786,41 +983,46 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
                         />
                       ) : (
                         <Text style={{ color: colors.ink, flex: 1 }}>
-                          {bin?.name ?? 'Unavailable bin'}
+                          {!manageChecklists && entry.emoji && entry.emoji + ' '}
+                          {bin?.name ?? entry.title ?? 'Unavailable bin'}
                         </Text>
                       )}
-                      {button(Trash2, 'Remove', () => void removeEntry(list.id, index))}
+                      {manageChecklists &&
+                        button(Trash2, 'Remove', () => void removeEntry(list.id, index))}
                     </View>
                   ) : null
                 })}
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <TextInput
-                    value={newCustomItem[list.id] ?? ''}
-                    onChangeText={(value) =>
-                      setNewCustomItem((current) => ({ ...current, [list.id]: value }))
-                    }
-                    placeholder="Add custom item"
-                    style={{
-                      color: colors.ink,
-                      flex: 1,
-                      borderColor: colors.rule,
-                      borderWidth: 1,
-                      padding: 8,
-                    }}
-                  />
-                  {button(Plus, 'Add', () => {
-                    void addCustomItem(list.id, newCustomItem[list.id] ?? '').then(() =>
-                      setNewCustomItem((current) => ({ ...current, [list.id]: '' })),
-                    )
-                  })}
-                </View>
-                {data.containers
-                  .filter((bin) => !list.entries.some((e) => e.container === bin.id))
-                  .map((bin) => (
-                    <View key={bin.id}>
-                      {button(Plus, `Add ${bin.name}`, () => void addToList(list.id, bin.id))}
-                    </View>
-                  ))}
+                {manageChecklists && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <TextInput
+                      value={newCustomItem[list.id] ?? ''}
+                      onChangeText={(value) =>
+                        setNewCustomItem((current) => ({ ...current, [list.id]: value }))
+                      }
+                      placeholder="Add custom item"
+                      style={{
+                        color: colors.ink,
+                        flex: 1,
+                        borderColor: colors.rule,
+                        borderWidth: 1,
+                        padding: 8,
+                      }}
+                    />
+                    {button(Plus, 'Add', () => {
+                      void addCustomItem(list.id, newCustomItem[list.id] ?? '').then(() =>
+                        setNewCustomItem((current) => ({ ...current, [list.id]: '' })),
+                      )
+                    })}
+                  </View>
+                )}
+                {manageChecklists &&
+                  data.containers
+                    .filter((bin) => !list.entries.some((e) => e.container === bin.id))
+                    .map((bin) => (
+                      <View key={bin.id}>
+                        {button(Plus, `Add ${bin.name}`, () => void addToList(list.id, bin.id))}
+                      </View>
+                    ))}
               </View>
             ))}
           </>
