@@ -1034,6 +1034,19 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
         )}
         {page === 'settings' && (
           <>
+            <View style={{ paddingBottom: 8 }}>
+              {[
+                ['testStoreKey', process.env.EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY?.slice(0, 8) ?? 'undefined'],
+                ['platformKey', (process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY || process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY) ? 'set' : 'undefined'],
+                ['origin', origin ?? 'null'],
+                ['billingOrigin', process.env.EXPO_PUBLIC_REVENUECAT_ORIGIN || 'https://bindex.formable.app'],
+                ['isDemoMode', String(isDemoMode)],
+                ['token', token ? 'set' : 'undefined'],
+                ['revenuecatId', session?.revenuecatId ? session.revenuecatId.slice(0, 8) + '…' : 'undefined'],
+              ].map(([k, v]) => (
+                <Text key={k} style={{ color: colors.dim, fontFamily: 'monospace' }}>{`${k}: ${v}`}</Text>
+              ))}
+            </View>
             <LifetimeActions settings />
             {button(Printer, 'Print QR labels', () => router.push('/labels'))}
             {button(Download, 'Export inventory JSON', () => void exportData())}

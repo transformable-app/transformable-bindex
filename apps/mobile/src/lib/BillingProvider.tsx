@@ -16,12 +16,19 @@ import { storeCheckout } from './storeCheckout'
 import { createApiClient } from './api'
 import { useInventory } from './InventoryContext'
 
-const key =
+const platformKey =
   Platform.OS === 'ios'
     ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim()
     : Platform.OS === 'android'
       ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim()
       : undefined
+const testStoreKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY?.trim()
+const key = (() => {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return undefined
+  if (__DEV__ && testStoreKey?.startsWith('test_')) return testStoreKey
+  if (!__DEV__ && platformKey?.startsWith('test_')) return undefined
+  return platformKey
+})()
 const billingOrigin = process.env.EXPO_PUBLIC_REVENUECAT_ORIGIN || 'https://bindex.formable.app'
 const sdk = () =>
   (require('react-native-purchases') as typeof import('react-native-purchases')).default
