@@ -1,11 +1,11 @@
 import { mapRevenueCatEventToEntitlement } from '@/lib/bindex/accountCheckout'
 import config from '@payload-config'
 import { getPayload } from 'payload'
-import { hasLifetime, lifetimeProduct } from '@/lib/bindex/revenuecat'
+import { hasLifetime, lifetimeProduct, revenueCatSettings } from '@/lib/bindex/revenuecat'
 import { revenuecatWebhookInput } from '@/lib/bindex/schema'
 
 export async function POST(request: Request) {
-  const secret = process.env.REVENUECAT_WEBHOOK_SECRET?.trim()
+  const { secret, key, environment } = revenueCatSettings()
   if (!secret) {
     return new Response(null, { status: 503 })
   }
@@ -22,7 +22,6 @@ export async function POST(request: Request) {
   }
 
   const { event } = parsed.data
-  const environment = process.env.REVENUECAT_ENVIRONMENT === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION'
   if (event.environment !== environment) return Response.json({ synced: false })
   const legacy = ['bindex_monthly_299', 'bindex_annual_2499', 'bindex_lifetime_5999'].includes(
     event.product_id ?? '',
@@ -89,7 +88,6 @@ export async function POST(request: Request) {
     })
     return Response.json({ synced: true, tier: entitlements.tier })
   }
-  const key = process.env.REVENUECAT_SECRET_API_KEY?.trim()
   if (!key) return new Response(null, { status: 503 })
   // Read current state so retries and out-of-order notifications cannot restore refunded purchases.
   const response = await fetch(

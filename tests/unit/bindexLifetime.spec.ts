@@ -35,6 +35,29 @@ describe('Bindex lifetime', () => {
     expect((await GET(request)).headers.get('location')).toBe('/?upgrade=lifetime')
     expect((await GET(request)).headers.get('location')).toBe('https://pay.rev.cat/demo/' + id)
   })
+  it('uses the generated sandbox link and rejects the documentation placeholder', async () => {
+    setup()
+    vi.stubEnv('REVENUECAT_ENVIRONMENT', 'sandbox')
+    db.auth.mockResolvedValue({ user: req.user })
+    const request = new Request('https://example.org/api/bindex/checkout')
+    vi.stubEnv('REVENUECAT_PURCHASE_LINK', '  https://pay.rev.cat/demo.test-abc_/  ')
+    expect((await GET(request)).headers.get('location')).toBe(
+      'https://pay.rev.cat/demo.test-abc_/' + id,
+    )
+    for (const [name, value, code] of [
+      ['REVENUECAT_PURCHASE_LINK', '', 'RC01'],
+      ['REVENUECAT_PURCHASE_LINK', 'https://pay.rev.cat/token', 'RC02'],
+      ['REVENUECAT_PURCHASE_LINK', 'https://pay.rev.cat.example.org/demo', 'RC02'],
+      ['REVENUECAT_WEBHOOK_SECRET', '', 'RC03'],
+      ['REVENUECAT_SECRET_API_KEY', '', 'RC04'],
+    ]) {
+      setup()
+      vi.stubEnv(name, value)
+      expect((await GET(request)).headers.get('location')).toBe(
+        '/pricing?checkout=unavailable&ref=' + code,
+      )
+    }
+  })
   it('verifies purchases and refunds and ignores unrelated and sandbox events', async () => {
     setup()
     const product_id = 'bindex_lifetime_1999'

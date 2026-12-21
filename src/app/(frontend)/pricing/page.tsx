@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default async function PricingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ checkout?: string }>
+  searchParams: Promise<{ checkout?: string; ref?: string }>
 }) {
-  const { checkout } = await searchParams
+  const { checkout, ref } = await searchParams
   return (
     <main className="min-h-screen bg-[#faf7e9] text-[#173f30] px-5 py-14">
       <div className="mx-auto max-w-5xl space-y-10">
@@ -40,10 +40,6 @@ export default async function PricingPage({
             Start with one home, six containers, and one checklist for free.
           </p>
         </header>
-        {checkout === 'unavailable' && (
-          <p role="alert">Checkout is temporarily unavailable. Please try again later.</p>
-        )}
-
         <div className="grid gap-5 sm:grid-cols-2">
           {PRICING_PLANS.map((plan) => (
             <div
@@ -79,12 +75,25 @@ export default async function PricingPage({
                   You already have lifetime access.
                 </p>
               ) : (
-                <a
-                  className="mt-5 inline-block rounded-full bg-[#173f30] px-5 py-3 font-bold text-[#faf7e9]"
-                  href="/api/bindex/checkout"
-                >
-                  Get lifetime access
-                </a>
+                <div className="mt-5 space-y-3">
+                  {checkout === 'unavailable' && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border-2 border-[#8b2d20] bg-[#fff0e8] p-3 text-sm font-semibold text-[#712317]"
+                    >
+                      Checkout is temporarily unavailable. Your plan hasn’t changed.
+                      {ref && /^RC0[1-4]$/.test(ref) && (
+                        <span className="block">Support reference {ref}</span>
+                      )}
+                    </p>
+                  )}
+                  <a
+                    className="inline-block rounded-full bg-[#173f30] px-5 py-3 font-bold text-[#faf7e9]"
+                    href="/api/bindex/checkout"
+                  >
+                    Get lifetime access
+                  </a>
+                </div>
               )}
             </div>
           ))}
