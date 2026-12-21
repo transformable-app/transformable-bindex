@@ -1,7 +1,7 @@
 import { mapRevenueCatEventToEntitlement } from '@/lib/bindex/accountCheckout'
 import config from '@payload-config'
 import { getPayload } from 'payload'
-import { hasLifetime, lifetimeProduct, revenueCatSettings } from '@/lib/bindex/revenuecat'
+import { hasLifetime, isAllowedLifetimeProduct, revenueCatSettings } from '@/lib/bindex/revenuecat'
 import { revenuecatWebhookInput } from '@/lib/bindex/schema'
 
 export async function POST(request: Request) {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   )
   if (
     !legacy &&
-    (event.product_id !== lifetimeProduct ||
+    (!isAllowedLifetimeProduct(event.product_id ?? '') ||
       !['NON_RENEWING_PURCHASE', 'CANCELLATION', 'EXPIRATION', 'REFUND_REVERSED'].includes(
         event.type,
       ))

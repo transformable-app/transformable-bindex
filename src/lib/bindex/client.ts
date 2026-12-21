@@ -10,6 +10,8 @@ export class MobileError extends Error {
 }
 
 export type MobileSession = {
+  revenuecatId?: string
+  lifetimeProducts?: string[]
   id: string
   email: string
   name: string | null

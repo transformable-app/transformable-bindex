@@ -1,4 +1,5 @@
 import type { Endpoint, PayloadRequest } from 'payload'
+import { allowedLifetimeProductIds } from '@/lib/bindex/revenuecat'
 import { APIError } from 'payload'
 import { z } from 'zod'
 import { isPaidEntitlement, type UserEntitlements } from '@/lib/bindex/pricing'
@@ -46,6 +47,8 @@ async function handle(req: PayloadRequest, action: string) {
     return json({
       id: user.id,
       email: user.email,
+      revenuecatId: user.revenuecatId || user.id,
+      lifetimeProducts: allowedLifetimeProductIds(),
       name: userDoc.name ?? null,
       roleNames: Array.isArray(userDoc.roleNames) ? userDoc.roleNames : [],
       entitlements,

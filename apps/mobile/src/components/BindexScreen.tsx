@@ -32,6 +32,7 @@ import {
 import { router } from 'expo-router'
 import * as FileSystem from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
+import { LifetimeActions } from '@/lib/BillingProvider'
 import { useInventory } from '@/lib/InventoryContext'
 import { useServer } from '@/config/ServerProvider'
 import { useSession } from '@/auth/AuthProvider'
@@ -297,6 +298,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
                   <Text style={{ color: colors.dim }}>
                     The free plan includes one home. Lifetime lets you add unlimited homes.
                   </Text>
+                  <LifetimeActions />
                 </View>
               ))}
             {managing && (
@@ -349,9 +351,12 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
             ) : !data.home.id ? (
               <Text style={{ color: colors.dim }}>Connect to load your inventory.</Text>
             ) : data.limit !== null && data.containers.length >= data.limit ? (
-              <Text style={{ color: colors.dim }}>
-                Select a bin to rename it or change its contents.
-              </Text>
+              <View>
+                <Text style={{ color: colors.dim }}>
+                  Select a bin to rename it or change its contents.
+                </Text>
+                <LifetimeActions />
+              </View>
             ) : (
               <>
                 {field(name, setName, 'New bin name')}
@@ -1029,6 +1034,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
         )}
         {page === 'settings' && (
           <>
+            <LifetimeActions settings />
             {button(Printer, 'Print QR labels', () => router.push('/labels'))}
             {button(Download, 'Export inventory JSON', () => void exportData())}
             <Text style={{ color: colors.dim, marginVertical: 14 }}>

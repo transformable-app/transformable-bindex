@@ -35,6 +35,8 @@ Open `http://localhost:3000` for Bindex and `http://localhost:3000/admin` to cre
 
 The repository includes `apps/mobile` (standalone Expo / React Native app; not in `pnpm-workspace.yaml`). Its setup and completeness depend on the current app configuration; inspect that workspace's package scripts and Expo configuration before building or shipping it.
 
+See the [RevenueCat web checkout and native mobile purchase guide](docs/revenuecat-payload-mobile.md) for the reusable purchase and entitlement flow.
+
 ### Running on iOS Simulator (Xcode CLI / Device Hub)
 
 ```sh

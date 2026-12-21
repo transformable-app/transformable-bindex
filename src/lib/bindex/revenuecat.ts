@@ -3,6 +3,24 @@ import { z } from 'zod'
 export const lifetimeProduct = 'bindex_lifetime_1999'
 export const lifetimeEntitlement = 'bindex_lifetime'
 
+function readEnv(name: string) {
+  return process.env[name]?.trim() || process.env[name.toLowerCase()]?.trim()
+}
+
+/** Web billing product plus optional native store product identifiers. */
+export function allowedLifetimeProductIds() {
+  const ids = [lifetimeProduct]
+  const ios = readEnv('REVENUECAT_IOS_PRODUCT_ID')
+  const android = readEnv('REVENUECAT_ANDROID_PRODUCT_ID')
+  if (ios) ids.push(ios)
+  if (android) ids.push(android)
+  return ids
+}
+
+export function isAllowedLifetimeProduct(productId: string) {
+  return allowedLifetimeProductIds().includes(productId)
+}
+
 export function purchaseURL(link: string | undefined, id: string) {
   const url = URL.parse(link?.trim() ?? '')
   if (!url || url.origin !== 'https://pay.rev.cat' || url.username || url.password || url.hash)
@@ -27,14 +45,12 @@ export function purchaseURL(link: string | undefined, id: string) {
 }
 
 export function revenueCatSettings() {
-  const read = (name: string) =>
-    process.env[name]?.trim() || process.env[name.toLowerCase()]?.trim()
   return {
-    link: read('REVENUECAT_PURCHASE_LINK'),
-    secret: read('REVENUECAT_WEBHOOK_SECRET'),
-    key: read('REVENUECAT_SECRET_API_KEY'),
+    link: readEnv('REVENUECAT_PURCHASE_LINK'),
+    secret: readEnv('REVENUECAT_WEBHOOK_SECRET'),
+    key: readEnv('REVENUECAT_SECRET_API_KEY'),
     environment:
-      read('REVENUECAT_ENVIRONMENT')?.toUpperCase() === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION',
+      readEnv('REVENUECAT_ENVIRONMENT')?.toUpperCase() === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION',
   }
 }
 
@@ -50,5 +66,5 @@ export function hasLifetime(data: unknown) {
   const grant = z
     .object({ product_identifier: z.string(), expires_date: z.string().nullable() })
     .parse(entitlement)
-  return grant.product_identifier === lifetimeProduct && grant.expires_date === null
+  return isAllowedLifetimeProduct(grant.product_identifier) && grant.expires_date === null
 }

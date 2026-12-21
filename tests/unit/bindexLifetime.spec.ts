@@ -9,6 +9,7 @@ import { mediaArchive } from '@/endpoints/mediaArchiveZip'
 import { PRICING_PLANS } from '@/lib/bindex/pricing'
 import { GET } from '@/app/(payload)/api/bindex/checkout/route'
 import { POST } from '@/app/(payload)/api/bindex/revenuecat/webhook/route'
+import { hasLifetime } from '@/lib/bindex/revenuecat'
 
 const db = vi.hoisted(() => ({ auth: vi.fn(), find: vi.fn(), update: vi.fn(), delete: vi.fn() }))
 vi.mock('@payload-config', () => ({ default: {} }))
@@ -121,6 +122,57 @@ describe('Bindex lifetime', () => {
     })
     expect(await (await send('CANCELLATION')).json()).toEqual({ synced: true, tier: 'free' })
     expect(db.update).toHaveBeenCalledTimes(2)
+  })
+  it('grants lifetime only for allowlisted product identifiers', () => {
+    const subscriber = (product_identifier: string) => ({
+      subscriber: {
+        entitlements: {
+          bindex_lifetime: { product_identifier, expires_date: null },
+        },
+      },
+    })
+    expect(hasLifetime(subscriber('bindex_lifetime_1999'))).toBe(true)
+    expect(hasLifetime(subscriber('com.example.other'))).toBe(false)
+    vi.stubEnv('REVENUECAT_IOS_PRODUCT_ID', 'com.bindex.lifetime.ios')
+    expect(hasLifetime(subscriber('com.bindex.lifetime.ios'))).toBe(true)
+    vi.stubEnv('REVENUECAT_ANDROID_PRODUCT_ID', 'bindex_lifetime_android')
+    expect(hasLifetime(subscriber('bindex_lifetime_android'))).toBe(true)
+    expect(hasLifetime(subscriber('com.example.other'))).toBe(false)
+  })
+  it('syncs webhook events for configured native store products', async () => {
+    setup()
+    vi.stubEnv('REVENUECAT_IOS_PRODUCT_ID', 'com.bindex.lifetime.ios')
+    const product_id = 'com.bindex.lifetime.ios'
+    const send = (type: string, product = product_id) =>
+      POST(
+        new Request('https://example.org', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer example' },
+          body: JSON.stringify({
+            event: { type, product_id: product, environment: 'PRODUCTION', app_user_id: id },
+          }),
+        }),
+      )
+    await send('NON_RENEWING_PURCHASE', 'unrelated_sku')
+    expect(db.find).not.toHaveBeenCalled()
+    db.find.mockResolvedValueOnce({ docs: [{ id }] })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(
+        Response.json({
+          subscriber: {
+            entitlements: {
+              bindex_lifetime: { product_identifier: product_id, expires_date: null },
+            },
+          },
+        }),
+      ),
+    )
+    expect(await (await send('NON_RENEWING_PURCHASE')).json()).toEqual({
+      synced: true,
+      tier: 'lifetime',
+    })
+    expect(db.update).toHaveBeenCalledOnce()
   })
   it('clears only expired photo references before deleting media', async () => {
     expect(anniversary(new Date('2024-02-29')).toISOString()).toBe('2025-02-28T00:00:00.000Z')

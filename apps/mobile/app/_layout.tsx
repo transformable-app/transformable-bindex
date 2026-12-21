@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { ServerProvider } from '@/config/ServerProvider'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
+import { BillingProvider } from '@/lib/BillingProvider'
 import { InventoryProvider } from '@/lib/InventoryContext'
 
 function RootShell() {
@@ -33,7 +34,9 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <InventoryProvider>
-              <RootShell />
+              <BillingProvider>
+                <RootShell />
+              </BillingProvider>
             </InventoryProvider>
           </AuthProvider>
         </ThemeProvider>

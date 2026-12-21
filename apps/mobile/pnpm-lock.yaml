@@ -84,6 +84,9 @@ importers:
       react-native-maps:
         specifier: 1.20.1
         version: 1.20.1(react-native-web@0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-native@0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
+      react-native-purchases:
+        specifier: ^10.16.2
+        version: 10.16.2(react-native-web@0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-native@0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
       react-native-reanimated:
         specifier: ~3.17.4
         version: 3.17.5(@babel/core@7.29.20)(react-native@0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
@@ -944,6 +947,15 @@ packages:
   '@react-navigation/routers@7.6.6':
     resolution: {integrity: sha512-h7YSfGDkgsJgivbxUeYS5nw2SXiPT2Y951k3lEnSKUEViaR6xbSOEl3WqPiJPagQCzt89dAM8T/N/NR/t+1uMg==}
 
+  '@revenuecat/purchases-js-hybrid-mappings@19.17.4':
+    resolution: {integrity: sha512-OF/nMlXdXmvuWdXPpCexFkvmJ55zpas48snS1BlX2MNG+OMRPiAsCB7zY7THMeBnMSOOsDX1s+B/oOq1oipBkA==}
+
+  '@revenuecat/purchases-js@1.73.1':
+    resolution: {integrity: sha512-TAwDzTqFfNCcIkbWOpxfYhvrUbnyW1XhgO78pp78InRRovBdMiXRgyrDT0ELYyCKjPZxtiSjzmHshIXIJ/H0dQ==}
+
+  '@revenuecat/purchases-typescript-internal@19.17.4':
+    resolution: {integrity: sha512-gFmtd8lFmme8JVaUtaDoZfvkiw8MLA0IZj/bsQ4T/+cGH35SAJfOVsTs9raw2VgOHsqz6faDbUH4nfQypwh3jw==}
+
   '@sinclair/typebox@0.27.12':
     resolution: {integrity: sha512-hhyNJ+nbR6ZR7pToHvllEFun9TL0sbL+tk/ON75lo+Xas054uez98qRbsuNt7MBCyZKK4+8Yli/OAGZhmfBZ/g==}
 
@@ -1718,6 +1730,7 @@ packages:
 
   fontfaceobserver@2.3.0:
     resolution: {integrity: sha512-6FPvD/IVyT4ZlNe7Wcn5Fb/4ChigpucKYSvD6a+0iMoLn2inpo711eyIcKjmDtE5XNcgAkSH9uN/nfAeZzHEfg==}
+    deprecated: No longer maintained. All modern browsers support the CSS Font Loading API (document.fonts and FontFace); use that instead.
 
   foreground-child@3.3.1:
     resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
@@ -2501,6 +2514,16 @@ packages:
       react: '>= 17.0.1'
       react-native: '>= 0.64.3'
       react-native-web: '>= 0.11'
+    peerDependenciesMeta:
+      react-native-web:
+        optional: true
+
+  react-native-purchases@10.16.2:
+    resolution: {integrity: sha512-73WpV8UlzP0v255KgIcKtqbZVljp2WCdcNjgQRd3QW9p8DhU0WiT/U4QAF6i4tet9ToaUNzreBZSmI3TfkJScg==}
+    peerDependencies:
+      react: '>= 16.6.3'
+      react-native: '>= 0.73.0'
+      react-native-web: '*'
     peerDependenciesMeta:
       react-native-web:
         optional: true
@@ -4344,6 +4367,14 @@ snapshots:
     dependencies:
       nanoid: 3.3.20
 
+  '@revenuecat/purchases-js-hybrid-mappings@19.17.4':
+    dependencies:
+      '@revenuecat/purchases-js': 1.73.1
+
+  '@revenuecat/purchases-js@1.73.1': {}
+
+  '@revenuecat/purchases-typescript-internal@19.17.4': {}
+
   '@sinclair/typebox@0.27.12': {}
 
   '@sinonjs/commons@3.0.1':
@@ -6013,6 +6044,15 @@ snapshots:
   react-native-maps@1.20.1(react-native-web@0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-native@0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0):
     dependencies:
       '@types/geojson': 7946.0.16
+      react: 19.0.0
+      react-native: 0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0)
+    optionalDependencies:
+      react-native-web: 0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+
+  react-native-purchases@10.16.2(react-native-web@0.20.0(react-dom@19.0.0(react@19.0.0))(react@19.0.0))(react-native@0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0):
+    dependencies:
+      '@revenuecat/purchases-js-hybrid-mappings': 19.17.4
+      '@revenuecat/purchases-typescript-internal': 19.17.4
       react: 19.0.0
       react-native: 0.79.2(@babel/core@7.29.20)(@types/react@19.0.14)(react@19.0.0)
     optionalDependencies:
