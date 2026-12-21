@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native'
 import {
+  ChevronDown,
   Download,
   Globe,
   LogOut,
@@ -40,7 +41,37 @@ export function BindexScreen({
 }: {
   page: 'home' | 'rooms' | 'scan' | 'checklists' | 'settings'
 }) {
+  const { data } = useInventory()
+  return <HomeScreen key={data.home.id} page={page} />
+}
+function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' | 'settings' }) {
+  const [homePanel, setHomePanel] = useState<'manage' | 'add' | null>(null)
+  const managing = homePanel === 'manage'
+  function togglePanel(panel: 'manage' | 'add') {
+    setDraft(panel === 'manage' ? data.home.name : '')
+    setHomePanel(homePanel === panel ? null : panel)
+  }
+  const [draft, setDraft] = useState('')
+  const [pending, setPending] = useState(false)
+  async function manage(action: () => Promise<void>) {
+    if (pending) return
+    setPending(true)
+    try {
+      await action()
+      setHomePanel(null)
+      setDraft('')
+    } catch (error) {
+      Alert.alert('Could not update home', error instanceof Error ? error.message : 'Try again.')
+    } finally {
+      setPending(false)
+    }
+  }
   const {
+    homes,
+    selectHome,
+    createHome,
+    renameHome,
+    deleteHome,
     data,
     loading,
     offline,
@@ -86,7 +117,7 @@ export function BindexScreen({
   const deleteAccount = () => {
     if (isDemoMode || !token || !origin) return
     Alert.alert(
-      'Delete your account and home?',
+      'Delete your account and all homes?',
       'This permanently deletes your account, all homes you own, and their contents. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -200,7 +231,7 @@ export function BindexScreen({
         <View style={s.top}>
           <View>
             <Text style={[s.kicker, { color: colors.dim }]}>
-              MY HOME / {data.containers.length} CONTAINERS
+              {data.home.name.toUpperCase()} / {data.containers.length} CONTAINERS
             </Text>
             <Text style={[s.title, { color: colors.ink }]}>{title}</Text>
           </View>{' '}
@@ -210,6 +241,93 @@ export function BindexScreen({
             button(RefreshCw, 'Refresh', () => void refresh())
           )}
         </View>
+        {!isDemoMode && data.home.id && !offline && !loading ? (
+          <View style={{ gap: 10 }} pointerEvents={pending ? 'none' : 'auto'}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={'Switch or manage homes, ' + data.home.name}
+                accessibilityState={{ expanded: managing }}
+                onPress={() => togglePanel('manage')}
+                style={[
+                  s.input,
+                  {
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderColor: colors.rule,
+                    backgroundColor: colors.surface,
+                  },
+                ]}
+              >
+                <Text numberOfLines={1} style={{ flex: 1, color: colors.ink, fontWeight: '600' }}>
+                  {pending ? 'Updating…' : data.home.name}
+                </Text>
+                <ChevronDown size={18} color={colors.dim} />
+              </TouchableOpacity>
+              {button(Plus, homePanel === 'add' ? 'Cancel' : 'Add home', () => togglePanel('add'))}
+            </View>
+            {homePanel === 'add' &&
+              (data.limit === null ? (
+                <View>
+                  {field(draft, setDraft, 'New home name')}
+                  {button(Save, 'Create home', () =>
+                    draft.trim()
+                      ? void manage(() => createHome(draft.trim()))
+                      : Alert.alert('Enter a home name'),
+                  )}
+                </View>
+              ) : (
+                <View style={{ gap: 6, paddingBottom: 12 }}>
+                  <Text style={{ color: colors.ink, fontWeight: '600' }}>
+                    Add another home with Bindex Lifetime
+                  </Text>
+                  <Text style={{ color: colors.dim }}>
+                    The free plan includes one home. Lifetime lets you add unlimited homes.
+                  </Text>
+                </View>
+              ))}
+            {managing && (
+              <>
+                {homes.map((h) => (
+                  <TouchableOpacity
+                    key={h.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: h.id === data.home.id }}
+                    onPress={() => void manage(() => selectHome(h.id))}
+                    style={[s.input, { borderColor: colors.rule, justifyContent: 'center' }]}
+                  >
+                    <Text style={{ color: colors.ink }}>
+                      {h.id === data.home.id ? '✓ ' : ''}
+                      {h.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                <Text style={{ color: colors.dim }}>Rename current home</Text>
+                {field(draft, setDraft, 'Home name')}
+                {draft.trim() && draft.trim() !== data.home.name
+                  ? button(Save, 'Save name', () => void manage(() => renameHome(draft.trim())))
+                  : null}
+                {homes.length > 1 &&
+                  button(Trash2, 'Delete current home', () =>
+                    Alert.alert(
+                      'Delete “' + data.home.name + '”?',
+                      'All rooms, bins, items and checklists in this home will be permanently deleted.',
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Delete home',
+                          style: 'destructive',
+                          onPress: () => void manage(deleteHome),
+                        },
+                      ],
+                    ),
+                  )}
+              </>
+            )}
+          </View>
+        ) : null}
         {offline && (
           <Text style={[s.banner, { color: colors.dim }]}>Offline · showing saved inventory</Text>
         )}
@@ -335,9 +453,18 @@ export function BindexScreen({
                         borderTopRightRadius: 20,
                       }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
                         <Text style={{ color: colors.ink, fontSize: 18 }}>Choose bin emoji</Text>
-                        <TouchableOpacity accessibilityRole="button" onPress={() => setEmojiPickerOpen(false)}>
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          onPress={() => setEmojiPickerOpen(false)}
+                        >
                           <Text style={{ padding: 10, color: colors.accent }}>Done</Text>
                         </TouchableOpacity>
                       </View>

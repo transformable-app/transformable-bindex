@@ -48,7 +48,9 @@ describe('Bindex QR label printing (web & mobile)', () => {
       }),
     )
     expect(container.querySelector('.fake-qr')).toBeNull()
-    const qr = screen.getByRole('img', { name: 'QR code for BX-4K9M' })
+    const qr = screen.getByRole('img', {
+      name: 'QR code for https://bindex.formable.app/bin/BX-4K9M',
+    })
     expect(qr.tagName.toLowerCase()).toBe('svg')
     expect(qr.querySelector('path')?.getAttribute('d')).toBeTruthy()
     expect(container.textContent).toContain('BX-4K9M')
@@ -57,6 +59,7 @@ describe('Bindex QR label printing (web & mobile)', () => {
   })
 
   it('prints real QR codes from both Labels tab and single-container modal on web', async () => {
+    vi.stubGlobal('matchMedia', () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     const printSpy = vi.fn()
     vi.stubGlobal('print', printSpy)
     vi.stubGlobal(
@@ -74,7 +77,9 @@ describe('Bindex QR label printing (web & mobile)', () => {
     fireEvent.click(card)
     const singlePrintSheet = screen.getByTestId('single-print-label')
     expect(
-      singlePrintSheet.querySelector('svg[aria-label="QR code for BX-4K9M"] path'),
+      singlePrintSheet.querySelector(
+        'svg[aria-label="QR code for https://bindex.formable.app/bin/BX-4K9M"] path',
+      ),
     ).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Print label/i }))
     expect(printSpy).toHaveBeenCalledTimes(1)
@@ -86,8 +91,12 @@ describe('Bindex QR label printing (web & mobile)', () => {
 
     expect(container.querySelector('.fake-qr')).toBeNull()
     expect(container.querySelectorAll('.label-grid .label-qr').length).toBe(6)
-    expect(screen.getByRole('img', { name: 'QR code for BX-4K9M' })).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'QR code for BX-7T2P' })).toBeTruthy()
+    expect(
+      screen.getByRole('img', { name: 'QR code for https://bindex.formable.app/bin/BX-4K9M' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('img', { name: 'QR code for https://bindex.formable.app/bin/BX-7T2P' }),
+    ).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: /^Print$/i }))
     expect(printSpy).toHaveBeenCalledTimes(2)
@@ -98,7 +107,7 @@ describe('Bindex QR label printing (web & mobile)', () => {
       { code: '4K9M', name: 'Camping <Gear>', room: 'Garage', zoneLabel: 'North & West' },
     ])
     expect(singleHtml).toContain('<svg ')
-    expect(singleHtml).toContain('aria-label="QR code for BX-4K9M"')
+    expect(singleHtml).toContain('aria-label="QR code for https://bindex.formable.app/bin/BX-4K9M"')
     expect(singleHtml).toContain('Camping &lt;Gear&gt;')
     expect(singleHtml).toContain('Garage · North &amp; West')
 
@@ -106,8 +115,8 @@ describe('Bindex QR label printing (web & mobile)', () => {
       { code: '4K9M', name: 'Camping gear', room: 'Garage', zoneLabel: 'North rack' },
       { code: '7T2P', name: 'Holiday decor', room: 'Attic', zoneLabel: '' },
     ])
-    expect(sheetHtml).toContain('aria-label="QR code for BX-4K9M"')
-    expect(sheetHtml).toContain('aria-label="QR code for BX-7T2P"')
+    expect(sheetHtml).toContain('aria-label="QR code for https://bindex.formable.app/bin/BX-4K9M"')
+    expect(sheetHtml).toContain('aria-label="QR code for https://bindex.formable.app/bin/BX-7T2P"')
     expect(sheetHtml).not.toContain('Attic · ')
   })
 })

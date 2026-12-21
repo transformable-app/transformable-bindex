@@ -2,6 +2,7 @@ import {
   APIError,
   type Access,
   type CollectionBeforeChangeHook,
+  type CollectionBeforeValidateHook,
   type CollectionConfig,
 } from 'payload'
 import { adminOnly } from '@/access/adminOnly'
@@ -63,6 +64,55 @@ const enforceFreeLimit: CollectionBeforeChangeHook = async ({
   return data
 }
 
+const relationId = (value: unknown) =>
+  typeof value === 'object' && value && 'id' in value ? value.id : value
+
+const validateHome: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+  collection,
+}) => {
+  if (!data) return data
+  const home = relationId(data.home ?? originalDoc?.home)
+  const owner = relationId(data.user ?? originalDoc?.user)
+  if (
+    !home ||
+    !owner ||
+    (originalDoc &&
+      (home !== relationId(originalDoc.home) || owner !== relationId(originalDoc.user)))
+  )
+    throw new APIError('Inventory must stay in its original home.', 400)
+  if (!originalDoc) {
+    const parent = await req.payload.findByID({
+      collection: 'homes',
+      id: String(home),
+      depth: 0,
+      req,
+      disableErrors: true,
+    })
+    if (!parent || relationId(parent.user) !== owner) throw new APIError('Invalid home.', 400)
+  }
+  const room = collection.slug === 'containers'
+  const links: unknown[] = room
+    ? [data.room]
+    : collection.slug === 'items'
+      ? [data.container]
+      : collection.slug === 'checklists' && Array.isArray(data.entries)
+        ? data.entries.map((entry: { container?: unknown } | null) => entry?.container)
+        : []
+  const ids = [...new Set(links.map(relationId).filter(Boolean))]
+  if (ids.length) {
+    const count = await req.payload.count({
+      collection: room ? 'rooms' : 'containers',
+      where: { id: { in: ids }, home: { equals: home }, user: { equals: owner } },
+      req,
+    })
+    if (count.totalDocs !== ids.length) throw new APIError('Choose inventory from this home.', 400)
+  }
+  return data
+}
+
 const makeCollection = (
   slug: string,
   fields: CollectionConfig['fields'],
@@ -83,6 +133,7 @@ const makeCollection = (
         if (data && !adminOnly({ req }) && req.user) data.user = originalDoc?.user ?? req.user.id
         return data
       },
+      validateHome,
     ],
   },
   fields,
@@ -99,6 +150,21 @@ export const Homes: CollectionConfig = {
     delete: ownOrAdmin,
   },
   hooks: {
+    afterDelete: [
+      async ({ req, doc }) => {
+        if (req.context?.deletingBindexAccount) return
+        const where = { home: { equals: doc.id }, user: { equals: relationId(doc.user) } }
+        for (const collection of ['checklists', 'items', 'containers', 'rooms'] as const) {
+          const result = await req.payload.delete({
+            collection,
+            where,
+            req,
+            context: { deletingBindexHome: true },
+          })
+          if (result.errors.length) throw new APIError('Could not remove all home inventory.', 500)
+        }
+      },
+    ],
     beforeChange: [enforceFreeLimit],
     beforeValidate: [
       ({ req, data, originalDoc }) => {
@@ -138,7 +204,7 @@ export const Rooms: CollectionConfig = {
     beforeDelete: [
       async ({ req, id }) => {
         // Account removal already handles dependents with an explicit owner filter.
-        if (req.context.deletingBindexAccount) return
+        if (req.context?.deletingBindexAccount || req.context?.deletingBindexHome) return
         await req.payload.update({
           collection: 'containers',
           where: { room: { equals: id } },
@@ -182,7 +248,7 @@ export const Containers: CollectionConfig = {
     beforeDelete: [
       async ({ req, id }) => {
         // Account removal already handles dependents with an explicit owner filter.
-        if (req.context.deletingBindexAccount) return
+        if (req.context?.deletingBindexAccount || req.context?.deletingBindexHome) return
         await req.payload.delete({ collection: 'items', where: { container: { equals: id } }, req })
         const lists = await req.payload.find({
           collection: 'checklists',

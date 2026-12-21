@@ -24,7 +24,7 @@ import {
 import { isBinEmoji } from '@/lib/bindex/emoji'
 import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
-import { api, inventory, ref, homePath, type Account, type Inventory } from './account'
+import { api, ref, homePath, type Account, type Inventory } from './account'
 import { parseBinCode } from '@/lib/bindex/links'
 import { generateCode } from '@/lib/bindex/codes'
 import { PrintLabel } from './PrintLabel'
@@ -140,6 +140,63 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     ? [...new Set([...savedRooms, ...sampleRooms, ...bins.map((b) => b.room)])]
     : savedRooms
   const homeName = snapshot?.home.name ?? 'My Home'
+  const [homes, setHomes] = useState<HomeDoc[]>([])
+  async function loadHome(account: Account, preferred?: string) {
+    const { docs } = await api<{ docs: HomeDoc[] }>('mobile/v1/homes')
+    const key = 'bindex:home:' + account.id
+    try {
+      preferred ??= localStorage.getItem(key) ?? undefined
+    } catch {}
+    const home = docs.find((h) => h.id === preferred) ?? docs[0]
+    const next = home ? await api<Inventory>(homePath(home.id)) : null
+    setHomes(docs)
+    if (home)
+      try {
+        localStorage.setItem(key, home.id)
+      } catch {}
+    return next
+  }
+  async function inventory() {
+    return snapshot ? api<Inventory>(homePath(snapshot.home.id)) : user ? loadHome(user) : null
+  }
+  function changeHome(action: 'switch' | 'create' | 'rename' | 'delete', id?: string) {
+    if (!user) return
+    void save(async () => {
+      if (action === 'delete' && snapshot) {
+        if (
+          !window.confirm(
+            'Permanently delete “' +
+              homeName +
+              '” and all its rooms, bins, items and checklists? This cannot be undone.',
+          )
+        )
+          return
+        await api('homes/' + snapshot.home.id, undefined, 'DELETE')
+        showInventory(null)
+      }
+      if (action === 'create' || action === 'rename') {
+        const name = window
+          .prompt(
+            action === 'create' ? 'New home name' : 'Rename home',
+            action === 'create' ? '' : homeName,
+          )
+          ?.trim()
+        if (!name) return
+        const result =
+          action === 'create'
+            ? await api<{ doc: HomeDoc }>('homes', { name, user: user.id, codePrefix: 'BX' })
+            : await api<{ doc: HomeDoc }>('homes/' + snapshot?.home.id, { name }, 'PATCH')
+        id = result.doc.id
+      }
+      const next = await loadHome(user, id)
+      setSelected(null)
+      setRoom('All rooms')
+      setQuery('')
+      setScanCode('')
+      setAdding(false)
+      showInventory(next)
+    })
+  }
   function showInventory(next: Inventory | null) {
     setSnapshot(next)
     const containers = next?.containers ?? []
@@ -170,7 +227,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
       const plan = account
         ? await api<{ limit: number | null }>('mobile/v1/inventory/start', {})
         : null
-      const next = account ? await inventory() : null
+      const next = account ? await loadHome(account) : null
       if (active && plan) setLimit(plan.limit)
       if (!active) return
       if (account) showInventory(next)
@@ -423,7 +480,63 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             </button>
           ))}
         </aside>
-        <section className="bindex-content">
+        <section className="bindex-content" key={snapshot?.home.id}>
+          {user && (
+            <fieldset
+              disabled={busy}
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 12,
+                alignItems: 'center',
+                border: 0,
+                padding: 0,
+                margin: '0 0 18px',
+              }}
+            >
+              {snapshot && (
+                <>
+                  <select
+                    aria-label="Active home"
+                    style={{
+                      maxWidth: '100%',
+                      font: 'inherit',
+                      background: 'transparent',
+                      color: 'inherit',
+                      border: '1px solid currentColor',
+                      borderRadius: 8,
+                      padding: 8,
+                    }}
+                    value={snapshot.home.id}
+                    onChange={(e) => changeHome('switch', e.target.value)}
+                  >
+                    {homes.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" onClick={() => changeHome('rename')}>
+                    Rename home
+                  </button>
+                </>
+              )}
+              {limit === null || !homes.length ? (
+                <button type="button" className="primary" onClick={() => changeHome('create')}>
+                  + Add home
+                </button>
+              ) : (
+                <a className="account-link" href="/pricing">
+                  Upgrade to add homes
+                </a>
+              )}
+              {snapshot && homes.length > 1 && (
+                <button type="button" onClick={() => changeHome('delete')}>
+                  Delete home
+                </button>
+              )}
+            </fieldset>
+          )}
           {panel && <AccountDialog signup={panel === 'signup'} close={() => setPanel(null)} />}
           {error && !adding && <p role="alert">{error}</p>}
           {!user && tab === 'Home' && (

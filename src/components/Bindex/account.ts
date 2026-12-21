@@ -47,7 +47,3 @@ export type Inventory = {
   items: Item[]
   checklists: Checklist[]
 }
-export async function inventory() {
-  const { docs } = await api<{ docs: Home[] }>('mobile/v1/homes')
-  return docs.length ? api<Inventory>(homePath(docs[0].id)) : null
-}

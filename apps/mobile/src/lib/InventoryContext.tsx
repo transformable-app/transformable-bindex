@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react'
@@ -64,6 +65,11 @@ const sample: Inventory = {
   checklists: [{ id: 'demo-checklist', title: 'Pack for the move', entries: [] }],
 }
 type Ctx = {
+  homes: Array<{ id: string; name: string }>
+  selectHome: (id: string) => Promise<void>
+  createHome: (name: string) => Promise<void>
+  renameHome: (name: string) => Promise<void>
+  deleteHome: () => Promise<void>
   updateBin: (
     id: string,
     input: { name: string; room: string; zoneLabel: string; iconKey?: string },
@@ -108,6 +114,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
   const [data, setData] = useState(empty)
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState(false)
+  const [homes, setHomes] = useState<Array<{ id: string; name: string }>>([])
   const request = useCallback(
     async (path: string, method = 'GET', body?: unknown) => {
       const response = await fetch(`${origin}${path}`, {
@@ -155,64 +162,118 @@ export function InventoryProvider({ children }: PropsWithChildren) {
     },
     [request, isDemoMode, session],
   )
-  const refresh = useCallback(async () => {
-    if (isDemoMode || !session || !origin) {
-      setData(isDemoMode ? sample : empty)
-      setOffline(false)
-      setLoading(false)
-      return
-    }
-    try {
-      const plan = await request('/api/mobile/v1/inventory/start', 'POST', {})
-      let homes = await request('/api/mobile/v1/homes')
-      let home = homes.docs?.[0]
-      if (!home) {
-        const created = await request('/api/homes', 'POST', {
-          user: session.id,
-          name: 'My Home',
-          codePrefix: 'BX',
-        })
-        home = created.doc ?? created
+  const generation = useRef(0)
+  const refresh = useCallback(
+    async (preferred?: string) => {
+      const version = ++generation.current
+      if (isDemoMode || !session || !origin) {
+        setHomes([])
+        setData(isDemoMode ? sample : empty)
+        setOffline(false)
+        setLoading(false)
+        return
       }
-      const snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
-      const rooms = (snapshot.rooms ?? []).map((r: any) => ({ id: rel(r.id), name: r.name }))
-      const bins = (snapshot.containers ?? []).map((b: any) => ({
-        id: rel(b.id),
-        code: b.code,
-        name: b.name,
-        room: rooms.find((r: Room) => r.id === rel(b.room))?.name ?? 'Unassigned',
-        roomId: rel(b.room),
-        zoneLabel: b.zoneLabel ?? '',
-        colorHex: b.colorHex ?? '#317863',
-        iconKey: b.iconKey ?? 'package',
-        items: (snapshot.items ?? [])
-          .filter((i: any) => rel(i.container) === rel(b.id))
-          .map((i: any) => ({ id: rel(i.id), name: i.name, quantity: i.quantity ?? 1 })),
-      }))
-      const next: Inventory = {
-        limit: plan.limit,
-        home: { id: rel(home.id), name: home.name },
-        rooms,
-        containers: bins,
-        checklists: (snapshot.checklists ?? []).map((list: Inventory['checklists'][number]) => ({
-          ...list,
-          entries: (list.entries ?? []).map((e) => ({
-            ...e,
-            container: e.container ? rel(e.container) : undefined,
+      try {
+        const plan = await request('/api/mobile/v1/inventory/start', 'POST', {})
+        const homes = await request('/api/mobile/v1/homes')
+        const listed: Inventory['home'][] = (homes.docs ?? []).map((h: any) => ({
+          id: rel(h.id),
+          name: h.name,
+        }))
+        const saved = await cacheStorage.get<string>(`bindex:home:${session.id}`)
+        let home = listed.find((h) => h.id === (preferred ?? saved?.value)) ?? listed[0]
+        if (!home) {
+          const created = await request('/api/homes', 'POST', {
+            user: session.id,
+            name: 'My Home',
+            codePrefix: 'BX',
+          })
+          home = created.doc ?? created
+        }
+        const snapshot = await request(`/api/mobile/v1/homes/${home.id}`)
+        if (version !== generation.current) return
+        setHomes(listed.length ? listed : [{ id: rel(home.id), name: home.name }])
+        await cacheStorage.set(`bindex:home:${session.id}`, rel(home.id))
+        const rooms = (snapshot.rooms ?? []).map((r: any) => ({ id: rel(r.id), name: r.name }))
+        const bins = (snapshot.containers ?? []).map((b: any) => ({
+          id: rel(b.id),
+          code: b.code,
+          name: b.name,
+          room: rooms.find((r: Room) => r.id === rel(b.room))?.name ?? 'Unassigned',
+          roomId: rel(b.room),
+          zoneLabel: b.zoneLabel ?? '',
+          colorHex: b.colorHex ?? '#317863',
+          iconKey: b.iconKey ?? 'package',
+          items: (snapshot.items ?? [])
+            .filter((i: any) => rel(i.container) === rel(b.id))
+            .map((i: any) => ({ id: rel(i.id), name: i.name, quantity: i.quantity ?? 1 })),
+        }))
+        const next: Inventory = {
+          limit: plan.limit,
+          home: { id: rel(home.id), name: home.name },
+          rooms,
+          containers: bins,
+          checklists: (snapshot.checklists ?? []).map((list: Inventory['checklists'][number]) => ({
+            ...list,
+            entries: (list.entries ?? []).map((e) => ({
+              ...e,
+              container: e.container ? rel(e.container) : undefined,
+            })),
           })),
-        })),
+        }
+        if (version !== generation.current) return
+        setData(next)
+        setOffline(false)
+        await cacheStorage.set(cacheKeys.inventory(`bindex:${session.id}`), next)
+      } catch (error) {
+        if (version !== generation.current) return
+        if (preferred) throw error
+        const cached = await cacheStorage.get<Inventory>(
+          cacheKeys.inventory(`bindex:${session.id}`),
+        )
+        const saved = await cacheStorage.get<string>(`bindex:home:${session.id}`)
+        if (version !== generation.current) return
+        setData(!saved || saved.value === cached?.value.home.id ? (cached?.value ?? empty) : empty)
+        setOffline(true)
+      } finally {
+        if (version === generation.current) setLoading(false)
       }
-      setData(next)
-      setOffline(false)
-      await cacheStorage.set(cacheKeys.inventory(`bindex:${session.id}`), next)
-    } catch {
-      const cached = await cacheStorage.get<Inventory>(cacheKeys.inventory(`bindex:${session.id}`))
-      setData(cached?.value ?? empty)
-      setOffline(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [isDemoMode, session, origin, request])
+    },
+    [isDemoMode, session, origin, request],
+  )
+  const selectHome = useCallback(
+    async (id: string) => {
+      await refresh(id)
+    },
+    [refresh],
+  )
+  const createHome = useCallback(
+    async (name: string) => {
+      const result = await request('/api/homes', 'POST', {
+        user: session?.id,
+        name: name.trim(),
+        codePrefix: 'BX',
+      })
+      await refresh(result.doc.id)
+    },
+    [request, refresh, session?.id],
+  )
+  const renameHome = useCallback(
+    async (name: string) => {
+      await request(`/api/homes/${data.home.id}`, 'PATCH', { name: name.trim() })
+      await refresh(data.home.id)
+    },
+    [data.home.id, request, refresh],
+  )
+  const deleteHome = useCallback(async () => {
+    const fallback = homes.find((h) => h.id !== data.home.id)
+    if (!fallback) return
+    await request(`/api/homes/${data.home.id}`, 'DELETE')
+    setData(empty)
+    setHomes(homes.filter((h) => h.id !== data.home.id))
+    await cacheStorage.remove(cacheKeys.inventory(`bindex:${session?.id}`))
+    await refresh(fallback.id)
+  }, [data.home.id, homes, request, refresh, session?.id])
   useEffect(() => {
     void refresh().then(async () => {
       if (!isDemoMode && session?.id && !offline) {
@@ -325,10 +386,14 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         { name },
         localId,
       )
-      setData((d) => ({
-        ...d,
-        rooms: [...d.rooms, { id: rel(room?.id ?? localId), name }],
-      }))
+      setData((d) =>
+        d.home.id !== data.home.id
+          ? d
+          : {
+              ...d,
+              rooms: [...d.rooms, { id: rel(room?.id ?? localId), name }],
+            },
+      )
     },
     [isDemoMode, mutate, data.home.id],
   )
@@ -386,7 +451,10 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         localId,
       )
       if (result) await refresh()
-      else setData((d) => ({ ...d, containers: [local, ...d.containers] }))
+      else
+        setData((d) =>
+          d.home.id !== data.home.id ? d : { ...d, containers: [local, ...d.containers] },
+        )
     },
     [isDemoMode, data, mutate, refresh],
   )
@@ -433,10 +501,14 @@ export function InventoryProvider({ children }: PropsWithChildren) {
             { title, entries },
             localId,
           )
-      setData((d) => ({
-        ...d,
-        checklists: [...d.checklists, { id: result?.id ?? localId, title, entries }],
-      }))
+      setData((d) =>
+        d.home.id !== data.home.id
+          ? d
+          : {
+              ...d,
+              checklists: [...d.checklists, { id: result?.id ?? localId, title, entries }],
+            },
+      )
     },
     [data.home.id, isDemoMode, mutate],
   )
@@ -561,6 +633,11 @@ export function InventoryProvider({ children }: PropsWithChildren) {
   )
   const value = useMemo(
     () => ({
+      homes,
+      selectHome,
+      createHome,
+      renameHome,
+      deleteHome,
       updateBin,
       deleteBin,
       renameRoom,
@@ -585,6 +662,11 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       removeItem,
     }),
     [
+      homes,
+      selectHome,
+      createHome,
+      renameHome,
+      deleteHome,
       updateBin,
       deleteBin,
       renameRoom,

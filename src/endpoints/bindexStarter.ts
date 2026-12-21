@@ -15,7 +15,8 @@ async function initialize(req: PayloadRequest, owner: string) {
   })
   // Never fill a partially populated personal inventory with examples.
   if (existing.docs.some((bin) => !bin.clientId?.startsWith('starter:v1:'))) return
-  const homes = await payload.find({ ...options, collection: 'homes', where, limit: 1 })
+  const homes = await payload.find({ ...options, collection: 'homes', where, limit: 2 })
+  if (homes.totalDocs > 1) return
   const home =
     homes.docs[0] ??
     (await payload.create({
