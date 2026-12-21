@@ -101,7 +101,14 @@ export default function ContainerDetail() {
           animationType="slide"
           onRequestClose={() => setEmojiPickerOpen(false)}
         >
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0008' }}>
+          <View style={{ flex: 1, backgroundColor: '#0008' }}>
+            <TouchableOpacity
+              accessibilityLabel="Close emoji picker"
+              accessibilityRole="button"
+              activeOpacity={1}
+              onPress={() => setEmojiPickerOpen(false)}
+              style={{ flex: 1 }}
+            />
             <View
               style={{
                 backgroundColor: colors.paper,
@@ -110,12 +117,19 @@ export default function ContainerDetail() {
                 borderTopRightRadius: 20,
               }}
             >
-              <Text style={{ fontSize: 18, color: colors.ink }}>Choose bin emoji</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 18, color: colors.ink }}>Choose bin emoji</Text>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setEmojiPickerOpen(false)}>
+                  <Text style={{ padding: 10, color: colors.accent }}>Done</Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 value={emoji ?? (isBinEmoji(bin.iconKey) ? bin.iconKey : '')}
                 onChangeText={setEmoji}
                 placeholder="Type or paste emoji"
                 style={{ padding: 12, borderWidth: 1, borderColor: colors.rule }}
+                returnKeyType="done"
+                onSubmitEditing={() => setEmojiPickerOpen(false)}
               />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
                 {[
