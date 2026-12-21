@@ -11,7 +11,7 @@ export type UserEntitlements = {
 }
 
 export type PricingPlan = {
-  id: 'free' | 'monthly' | 'annual' | 'lifetime'
+  id: 'free' | 'lifetime'
   name: string
   priceLabel: string
   cadenceLabel: string
@@ -31,30 +31,14 @@ export const PRICING_PLANS: PricingPlan[] = [
     features: ['1 home', '6 containers', '1 checklist'],
   },
   {
-    id: 'monthly',
-    name: 'Monthly',
-    priceLabel: '$2.99',
-    cadenceLabel: 'per month',
-    summary: 'Upgrade month by month.',
-    features: ['Unlimited containers', 'Inventory search and labels'],
-  },
-  {
-    id: 'annual',
-    name: 'Annual',
-    priceLabel: '$24.99',
-    cadenceLabel: 'per year',
-    highlight: true,
-    badge: '2 months free',
-    summary: 'Get a year of Bindex Pro.',
-    features: ['Everything in Monthly', 'One annual payment'],
-  },
-  {
     id: 'lifetime',
     name: 'Lifetime',
-    priceLabel: '$59.99',
-    cadenceLabel: 'once',
-    summary: 'Pay once for lifetime access.',
-    features: ['All Pro features', 'No recurring subscription'],
+    priceLabel: '$19.99',
+    cadenceLabel: 'one-time payment',
+    highlight: true,
+    badge: 'Introductory offer',
+    summary: 'Pay once. No subscription or renewal fees.',
+    features: ['Unlimited homes', 'Unlimited containers', 'Unlimited checklists'],
   },
 ]
 

@@ -1,7 +1,17 @@
-import { APIError, type Access, type CollectionConfig } from 'payload'
+import {
+  APIError,
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+} from 'payload'
 import { adminOnly } from '@/access/adminOnly'
 import { generateCode } from '@/lib/bindex/codes'
-import { FREE_MAX_CONTAINERS, isPaidEntitlement } from '@/lib/bindex/pricing'
+import {
+  FREE_MAX_CONTAINERS,
+  FREE_MAX_CHECKLISTS,
+  FREE_MAX_HOMES,
+  isPaidEntitlement,
+} from '@/lib/bindex/pricing'
 
 const ownOrAdmin: Access = ({ req }) => {
   if (req.user?.collection !== 'users') return false
@@ -13,6 +23,45 @@ const ownership = [
   { name: 'user', type: 'relationship', relationTo: 'users', required: true, index: true },
   { name: 'home', type: 'relationship', relationTo: 'homes', required: true, index: true },
 ] as const
+
+const enforceFreeLimit: CollectionBeforeChangeHook = async ({
+  collection,
+  operation,
+  data,
+  req,
+}) => {
+  const slug = collection.slug
+  if (
+    operation !== 'create' ||
+    (slug !== 'homes' && slug !== 'checklists') ||
+    !req.user ||
+    adminOnly({ req })
+  )
+    return data
+  const owner = await req.payload.findByID({
+    collection: 'users',
+    id: req.user.id,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  if (isPaidEntitlement(owner.entitlements)) return data
+  const limit = slug === 'homes' ? FREE_MAX_HOMES : FREE_MAX_CHECKLISTS
+  const count = await req.payload.count({
+    collection: slug,
+    where: { user: { equals: req.user.id } },
+    overrideAccess: true,
+    req,
+  })
+  if (count.totalDocs >= limit)
+    throw new APIError(
+      'Upgrade to Bindex Lifetime to add another ' +
+        (slug === 'homes' ? 'home' : 'checklist') +
+        '.',
+      403,
+    )
+  return data
+}
 
 const makeCollection = (
   slug: string,
@@ -28,6 +77,7 @@ const makeCollection = (
     delete: ownOrAdmin,
   },
   hooks: {
+    beforeChange: [enforceFreeLimit],
     beforeValidate: [
       ({ req, data, originalDoc }) => {
         if (data && !adminOnly({ req }) && req.user) data.user = originalDoc?.user ?? req.user.id
@@ -49,6 +99,7 @@ export const Homes: CollectionConfig = {
     delete: ownOrAdmin,
   },
   hooks: {
+    beforeChange: [enforceFreeLimit],
     beforeValidate: [
       ({ req, data, originalDoc }) => {
         if (data && !adminOnly({ req }) && req.user) data.user = originalDoc?.user ?? req.user.id
@@ -191,7 +242,7 @@ export const Containers: CollectionConfig = {
             })
             if (existing.totalDocs >= FREE_MAX_CONTAINERS)
               throw new APIError(
-                `Free plan allows ${FREE_MAX_CONTAINERS} containers. Upgrade to Bindex Pro for more.`,
+                `Free plan allows ${FREE_MAX_CONTAINERS} containers. Upgrade to Bindex Lifetime for more.`,
                 403,
               )
             // A unique per-owner slot also prevents simultaneous creates exceeding the limit.

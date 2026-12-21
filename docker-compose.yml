@@ -21,6 +21,9 @@ services:
       BINDEX_STRIPE_PAYMENT_LINK_ID: ${BINDEX_STRIPE_PAYMENT_LINK_ID:-}
       STRIPE_WEBHOOKS_SIGNING_SECRET: ${STRIPE_WEBHOOKS_SIGNING_SECRET:-}
       REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET:-}
+      REVENUECAT_SECRET_API_KEY: ${REVENUECAT_SECRET_API_KEY:-}
+      REVENUECAT_PURCHASE_LINK: ${REVENUECAT_PURCHASE_LINK:-}
+      REVENUECAT_ENVIRONMENT: ${REVENUECAT_ENVIRONMENT:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-}
@@ -35,6 +38,33 @@ services:
       OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
     volumes:
       - media_data:/app/public/media
+
+  media-retention:
+    image: ${BINDEX_IMAGE:-ghcr.io/transformable-app/transformable-bindex:latest}
+    profiles: [retention]
+    depends_on: [app]
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET}
+    entrypoint: ["node", "--input-type=module", "-e"]
+    command:
+      - |
+        import { setTimeout as delay } from 'node:timers/promises'
+        for (;;) {
+          try {
+            const response = await fetch('http://app:3000/api/bindex/retention', {
+              method: 'POST', headers: { Authorization: 'Bearer ' + process.env.CRON_SECRET },
+              signal: AbortSignal.timeout(120000)
+            })
+            if (!response.ok) throw new Error('Retention HTTP ' + response.status)
+            const result = await response.json()
+            console.log('Media retention', result)
+            await delay(result.hasMore ? 5000 : 3600000)
+          } catch (error) {
+            console.error(error.message)
+            await delay(60000)
+          }
+        }
 
   mongo:
     image: mongo:7.0

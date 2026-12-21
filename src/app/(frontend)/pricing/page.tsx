@@ -5,10 +5,15 @@ import { PRICING_PLANS } from '@/lib/bindex/pricing'
 export const metadata: Metadata = {
   title: 'Pricing | Bindex',
   description:
-    'Start free for 6 containers in 1 home. Upgrade anytime for $2.99/mo, $24.99/yr, or $59.99 lifetime.',
+    'Start free for 6 containers in 1 home. Get lifetime access for a one-time introductory price of $19.99.',
 }
 
-export default function PricingPage() {
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string }>
+}) {
+  const { checkout } = await searchParams
   return (
     <main className="min-h-screen bg-[#faf7e9] text-[#173f30] px-5 py-14">
       <div className="mx-auto max-w-5xl space-y-10">
@@ -35,8 +40,11 @@ export default function PricingPage() {
             Start with one home, six containers, and one checklist for free.
           </p>
         </header>
+        {checkout === 'unavailable' && (
+          <p role="alert">Checkout is temporarily unavailable. Please try again later.</p>
+        )}
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2">
           {PRICING_PLANS.map((plan) => (
             <div
               key={plan.id}
@@ -62,9 +70,32 @@ export default function PricingPage() {
                   <li key={f}>• {f}</li>
                 ))}
               </ul>
+              {plan.id === 'free' ? (
+                <Link className="mt-5 inline-block font-bold underline" href="/?signup=free">
+                  Start free
+                </Link>
+              ) : checkout === 'owned' ? (
+                <p role="status" className="mt-5 font-bold">
+                  You already have lifetime access.
+                </p>
+              ) : (
+                <a
+                  className="mt-5 inline-block rounded-full bg-[#173f30] px-5 py-3 font-bold text-[#faf7e9]"
+                  href="/api/bindex/checkout"
+                >
+                  Get lifetime access
+                </a>
+              )}
             </div>
           ))}
         </div>
+        <section className="space-y-2 text-sm">
+          <h2 className="font-bold">Keep a copy of your photos</h2>
+          <p>
+            On both plans, we delete each media file one year after upload. Your inventory stays.
+            Download a ZIP from Settings before files expire to keep your own archive.
+          </p>
+        </section>
       </div>
     </main>
   )

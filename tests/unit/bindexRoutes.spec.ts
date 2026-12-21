@@ -42,6 +42,7 @@ describe('Bindex Next.js API routes', () => {
       body: JSON.stringify({
         event: {
           type: 'INITIAL_PURCHASE',
+          environment: 'PRODUCTION',
           app_user_id: '507f1f77bcf86cd799439011',
           product_id: 'bindex_annual_2499',
           expiration_at_ms: Date.now() + 86_400_000 * 30,

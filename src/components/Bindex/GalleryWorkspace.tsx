@@ -175,6 +175,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
       if (!active) return
       if (account) showInventory(next)
       setUser(account ?? null)
+      const query = new URLSearchParams(window.location.search)
+      if (!account && query.get('upgrade') === 'lifetime') setPanel('login')
+      else if (!account && query.get('signup') === 'free') setPanel('signup')
     }
     void load().catch((cause) => {
       if (active) setError(cause instanceof Error ? cause.message : 'Could not load your account.')
@@ -264,9 +267,12 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   )
 
   function exportJSON() {
-    const blob = new Blob([JSON.stringify({ name: homeName, rooms, containers: bins }, null, 2)], {
-      type: 'application/json',
-    })
+    const blob = new Blob(
+      [JSON.stringify(snapshot ?? { name: homeName, rooms, containers: bins }, null, 2)],
+      {
+        type: 'application/json',
+      },
+    )
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
@@ -450,7 +456,9 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   </p>
                 </div>
                 {atLimit ? (
-                  <span className="sync-pill">{limit} bin limit</span>
+                  <a href="/pricing" className="primary">
+                    Upgrade · $19.99
+                  </a>
                 ) : (
                   <button className="primary" onClick={() => setAdding(true)}>
                     <Plus size={18} /> Add bin
@@ -621,66 +629,78 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   <p>Create a list and choose bins to track.</p>
                 </div>
               </div>
-              <form
-                className="add-form"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  const form = event.currentTarget
-                  const values = new FormData(form)
-                  const title = String(values.get('title') ?? '').trim()
-                  if (!title || busy) return
-                  const entries: { container?: string; title?: string | null; checked: boolean }[] =
-                    values
+              {user && limit !== null && snapshot?.checklists.length ? (
+                <p className="settings-note">
+                  Free includes one checklist.{' '}
+                  <a className="account-link" href="/pricing">
+                    Upgrade for unlimited lists
+                  </a>
+                </p>
+              ) : (
+                <form
+                  className="add-form"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    const form = event.currentTarget
+                    const values = new FormData(form)
+                    const title = String(values.get('title') ?? '').trim()
+                    if (!title || busy) return
+                    const entries: {
+                      container?: string
+                      title?: string | null
+                      checked: boolean
+                    }[] = values
                       .getAll('bins')
                       .map((value) => ({ container: String(value), checked: false }))
-                  entries.push(
-                    ...String(values.get('items') ?? '')
-                      .split('\n')
-                      .map((title) => title.trim())
-                      .filter(Boolean)
-                      .map((title) => ({ title, checked: false })),
-                  )
-                  void save(async () => {
-                    if (showingSamples)
-                      setSampleLists((lists) => [
-                        ...lists,
-                        { id: `list-${Date.now()}`, title, entries },
-                      ])
-                    else if (snapshot) {
-                      await api(homePath(snapshot.home.id) + '/checklists', { title, entries })
-                      showInventory(await inventory())
-                    }
-                    form.reset()
-                  })
-                }}
-              >
-                <label>
-                  List name
-                  <input name="title" required placeholder="New list name" />
-                </label>
-                <label>
-                  Custom items
-                  <textarea name="items" placeholder="One item per line" />
-                </label>
-                <fieldset>
-                  <legend>Choose bins (optional)</legend>
-                  {bins.map((bin) => (
-                    <label key={bin.code}>
-                      <input
-                        type="checkbox"
-                        name="bins"
-                        value={
-                          snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
-                        }
-                      />
-                      {bin.name}
-                    </label>
-                  ))}
-                </fieldset>
-                <button className="primary" disabled={busy}>
-                  <Plus size={17} aria-hidden="true" /> Create list
-                </button>
-              </form>
+                    entries.push(
+                      ...String(values.get('items') ?? '')
+                        .split('\n')
+                        .map((title) => title.trim())
+                        .filter(Boolean)
+                        .map((title) => ({ title, checked: false })),
+                    )
+                    void save(async () => {
+                      if (showingSamples)
+                        setSampleLists((lists) => [
+                          ...lists,
+                          { id: `list-${Date.now()}`, title, entries },
+                        ])
+                      else if (snapshot) {
+                        await api(homePath(snapshot.home.id) + '/checklists', { title, entries })
+                        showInventory(await inventory())
+                      }
+                      form.reset()
+                    })
+                  }}
+                >
+                  <label>
+                    List name
+                    <input name="title" required placeholder="New list name" />
+                  </label>
+                  <label>
+                    Custom items
+                    <textarea name="items" placeholder="One item per line" />
+                  </label>
+                  <fieldset>
+                    <legend>Choose bins (optional)</legend>
+                    {bins.map((bin) => (
+                      <label key={bin.code}>
+                        <input
+                          type="checkbox"
+                          name="bins"
+                          value={
+                            snapshot?.containers.find((b) => b.code === bin.code)?.id ?? bin.code
+                          }
+                        />
+                        {bin.name}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <button className="primary" disabled={busy}>
+                    <Plus size={17} aria-hidden="true" /> Create list
+                  </button>
+                </form>
+              )}
               {(showingSamples ? sampleLists : (snapshot?.checklists ?? [])).map((list) => (
                 <section key={list.id} className="room-list checklist">
                   <h2>{list.title}</h2>
@@ -885,6 +905,27 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   </span>
                   <ChevronRight />
                 </button>
+                {limit !== null && (
+                  <button onClick={() => window.location.assign('/pricing')}>
+                    <span>Lifetime access · $19.99 introductory offer</span>
+                    <ChevronRight />
+                  </button>
+                )}
+                {user && (
+                  <>
+                    <button onClick={() => window.location.assign('/api/bindex/media/archive')}>
+                      <span>
+                        <Download />
+                        Download media archive (ZIP)
+                      </span>
+                      <ChevronRight />
+                    </button>
+                    <div className="settings-note">
+                      Media is deleted one year after upload. Save a copy before it expires. Your
+                      inventory stays.
+                    </div>
+                  </>
+                )}
                 <button onClick={exportJSON}>
                   <span>
                     <Download />
@@ -892,7 +933,11 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   </span>
                   <ChevronRight />
                 </button>
-                <div className="settings-note">{user ? user.email : accountActions}</div>
+                <div className="settings-note">
+                  {user
+                    ? user.email + (limit === null ? ' · Unlimited access' : ' · Free')
+                    : accountActions}
+                </div>
               </div>
             </>
           )}

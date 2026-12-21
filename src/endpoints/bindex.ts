@@ -2,10 +2,12 @@ import { isBinEmoji } from '@/lib/bindex/emoji'
 import { starterEndpoint } from './bindexStarter'
 import type { Endpoint } from 'payload'
 import { normalizeCode } from '@/lib/bindex/codes'
+import { mediaArchive } from './mediaArchiveZip'
 
 const requireUser = (req: Parameters<NonNullable<Endpoint['handler']>>[0]) => req.user
 
 export const bindexEndpoints: Endpoint[] = [
+  mediaArchive,
   starterEndpoint,
   ...(['rooms', 'containers'] as const).flatMap((collection): Endpoint[] => [
     {

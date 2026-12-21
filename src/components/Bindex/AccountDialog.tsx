@@ -25,7 +25,9 @@ export function AccountDialog({ signup, close }: { signup: boolean; close: () =>
         setCreating(false)
       }
       await api('users/login', { email, password })
-      window.location.reload()
+      if (new URLSearchParams(window.location.search).get('upgrade') === 'lifetime')
+        window.location.assign('/api/bindex/checkout')
+      else window.location.reload()
     } catch (e) {
       setError(
         registered

@@ -83,7 +83,6 @@ export function inviteEmail(token: string, secret: string) {
 export function mapRevenueCatEventToEntitlement(event: {
   type: string
   product_id?: string
-  entitlement_ids?: string[]
   expiration_at_ms?: number | null
 }): {
   tier: 'free' | 'pro' | 'lifetime'
@@ -92,7 +91,7 @@ export function mapRevenueCatEventToEntitlement(event: {
 } {
   const type = event.type.toUpperCase()
   const productId = (event.product_id ?? '').toLowerCase()
-  const isLifetime = productId.includes('lifetime') || type === 'NON_RENEWING_PURCHASE'
+  const isLifetime = productId === 'bindex_lifetime_5999' && type === 'NON_RENEWING_PURCHASE'
 
   if (type === 'EXPIRATION') {
     return { tier: 'free', expiresAt: null, source: 'revenuecat' }
