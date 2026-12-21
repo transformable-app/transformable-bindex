@@ -86,6 +86,8 @@ export const Rooms: CollectionConfig = {
     ...roomsBase.hooks,
     beforeDelete: [
       async ({ req, id }) => {
+        // Account removal already handles dependents with an explicit owner filter.
+        if (req.context.deletingBindexAccount) return
         await req.payload.update({
           collection: 'containers',
           where: { room: { equals: id } },
@@ -128,6 +130,8 @@ export const Containers: CollectionConfig = {
     ...containersBase.hooks,
     beforeDelete: [
       async ({ req, id }) => {
+        // Account removal already handles dependents with an explicit owner filter.
+        if (req.context.deletingBindexAccount) return
         await req.payload.delete({ collection: 'items', where: { container: { equals: id } }, req })
         const lists = await req.payload.find({
           collection: 'checklists',

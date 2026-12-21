@@ -1,5 +1,11 @@
 import config from '@payload-config'
-import { getPayload } from 'payload'
+import {
+  commitTransaction,
+  createLocalReq,
+  getPayload,
+  initTransaction,
+  killTransaction,
+} from 'payload'
 import { z } from 'zod'
 import { checkoutConfig, inviteEmail } from '@/lib/bindex/accountCheckout'
 
@@ -68,4 +74,68 @@ export async function POST(request: Request) {
     },
   })
   return Response.json({ email })
+}
+
+export async function DELETE(request: Request) {
+  const payload = await getPayload({ config })
+  const { user } = await payload.auth({ headers: request.headers })
+  if (!user || user.collection !== 'users')
+    return Response.json({ error: 'Please sign in again.' }, { status: 401 })
+
+  const body = z
+    .strictObject({ password: z.string().min(1).max(1024) })
+    .safeParse(await request.json().catch(() => null))
+  if (!body.success)
+    return Response.json({ error: 'Enter your current password.' }, { status: 400 })
+
+  const login = await payload
+    .login({
+      collection: 'users',
+      data: { email: user.email, password: body.data.password },
+      overrideAccess: false,
+      depth: 0,
+    })
+    .catch(() => null)
+  if (login?.user?.id !== user.id)
+    return Response.json(
+      { error: 'Unable to verify your password. Please try again.' },
+      { status: 403 },
+    )
+  if (login.user.roleNames?.length !== 1 || login.user.roleNames[0] !== 'Customer')
+    return Response.json(
+      { error: 'Contact your server administrator to remove a staff account.' },
+      { status: 403 },
+    )
+
+  const req = await createLocalReq({ user, context: { deletingBindexAccount: true } }, payload)
+  const transaction = await initTransaction(req)
+  try {
+    // Customers cannot delete users through the CMS. Only remove this verified identity.
+    for (const collection of [
+      'checklists',
+      'items',
+      'containers',
+      'rooms',
+      'homes',
+      'media',
+    ] as const) {
+      const result = await payload.delete({
+        collection,
+        where:
+          collection === 'media'
+            ? { bindexUploader: { equals: user.id } }
+            : { user: { equals: user.id } },
+        req,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (result.errors.length) throw new Error('Incomplete account cleanup')
+    }
+    await payload.delete({ collection: 'users', id: user.id, req, overrideAccess: true })
+    if (transaction) await commitTransaction(req)
+    return Response.json({ ok: true })
+  } catch {
+    if (transaction) await killTransaction(req)
+    return Response.json({ error: 'Account deletion failed. Please try again.' }, { status: 500 })
+  }
 }

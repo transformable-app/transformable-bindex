@@ -29,6 +29,19 @@ export const Media: CollectionConfig = {
   },
   fields: [
     {
+      name: 'bindexUploader',
+      type: 'text',
+      index: true,
+      hidden: true,
+      access: { read: () => false, update: () => false },
+      hooks: {
+        beforeValidate: [
+          ({ operation, req, context, value }) =>
+            operation === 'create' ? (context.bindexUpload ? req.user?.id : undefined) : value,
+        ],
+      },
+    },
+    {
       name: 'alt',
       type: 'text',
       //required: true,

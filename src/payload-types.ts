@@ -531,6 +531,7 @@ export interface SeoReportRun {
  */
 export interface Media {
   id: string;
+  bindexUploader?: string | null;
   alt?: string | null;
   caption?: {
     root: {
@@ -8576,6 +8577,7 @@ export interface BusinessProfilesSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  bindexUploader?: T;
   alt?: T;
   caption?: T;
   sourceUrl?: T;

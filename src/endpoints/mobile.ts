@@ -62,6 +62,7 @@ async function handle(req: PayloadRequest, action: string) {
     const created = await payload.create({
       ...opts,
       collection: 'media',
+      context: { bindexUpload: true },
       data: { alt },
       file: {
         data: buffer,

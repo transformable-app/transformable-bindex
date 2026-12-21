@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import Constants from 'expo-constants'
 import {
   Alert,
   FlatList,
@@ -26,10 +27,10 @@ import {
   type LucideIcon,
 } from 'lucide-react-native'
 import { router } from 'expo-router'
-import Constants from 'expo-constants'
 import * as FileSystem from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { useInventory } from '@/lib/InventoryContext'
+import { useServer } from '@/config/ServerProvider'
 import { useSession } from '@/auth/AuthProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { binIcon } from '@/lib/binIcon'
@@ -59,7 +60,8 @@ export function BindexScreen({
     toggleEntry,
   } = useInventory()
   const { colors } = useTheme()
-  const { signOut, isDemoMode } = useSession()
+  const { origin } = useServer()
+  const { signOut, isDemoMode, token, session } = useSession()
   const [listTitle, setListTitle] = useState('')
   const [listBins, setListBins] = useState<string[]>([])
   const [customItems, setCustomItems] = useState('')
@@ -78,6 +80,49 @@ export function BindexScreen({
   const [newRoom, setNewRoom] = useState('')
   const [roomDrafts, setRoomDrafts] = useState<Record<string, string>>({})
   const [roomBusy, setRoomBusy] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deletingAccount, setDeletingAccount] = useState(false)
+
+  const deleteAccount = () => {
+    if (isDemoMode || !token || !origin) return
+    Alert.alert(
+      'Delete your account and home?',
+      'This permanently deletes your account, all homes you own, and their contents. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete account',
+          style: 'destructive',
+          onPress: () => void confirmDeleteAccount(),
+        },
+      ],
+    )
+  }
+
+  const confirmDeleteAccount = async () => {
+    const password = deletePassword
+    if (!password || deletingAccount || !origin || !token) return
+    setDeletingAccount(true)
+    try {
+      const response = await fetch(`${origin}/api/bindex/account`, {
+        method: 'DELETE',
+        credentials: 'omit',
+        headers: { Authorization: `JWT ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Account deletion failed.')
+      setDeletePassword('')
+      await signOut()
+    } catch (error) {
+      Alert.alert(
+        'Could not delete account',
+        error instanceof Error ? error.message : 'Please try again.',
+      )
+    } finally {
+      setDeletingAccount(false)
+    }
+  }
   const roomAction = async (action: () => Promise<void>) => {
     if (roomBusy) return
     setRoomBusy(true)
@@ -647,6 +692,48 @@ export function BindexScreen({
             </Text>
             {button(Settings, 'Server settings', () => router.push('/(auth)/server-setup'))}
             {button(LogOut, 'Sign out', () => void signOut())}
+            {!isDemoMode &&
+              session?.roleNames.length === 1 &&
+              session.roleNames[0] === 'Customer' && (
+                <View style={{ marginTop: 24, gap: 10 }}>
+                  <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '800' }}>
+                    Delete account
+                  </Text>
+                  <Text style={{ color: colors.dim, lineHeight: 20 }}>
+                    Permanently delete your account, every home you own, and their contents.
+                  </Text>
+                  <TextInput
+                    value={deletePassword}
+                    onChangeText={setDeletePassword}
+                    placeholder="Confirm with your password"
+                    placeholderTextColor={colors.dim}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    style={{
+                      borderWidth: 1,
+                      borderColor: colors.rule,
+                      borderRadius: 12,
+                      padding: 12,
+                      color: colors.ink,
+                    }}
+                  />
+                  <TouchableOpacity
+                    disabled={!deletePassword || deletingAccount}
+                    onPress={deleteAccount}
+                    style={{
+                      backgroundColor: '#a62929',
+                      borderRadius: 12,
+                      padding: 14,
+                      alignItems: 'center',
+                      opacity: !deletePassword || deletingAccount ? 0.5 : 1,
+                    }}
+                  >
+                    <Text style={{ color: 'white', fontWeight: '800' }}>
+                      {deletingAccount ? 'Deleting…' : 'Delete account permanently'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             <Text
               style={{
                 color: colors.accent,
