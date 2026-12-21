@@ -47,7 +47,7 @@ async function handle(req: PayloadRequest, action: string) {
     return json({
       id: user.id,
       email: user.email,
-      revenuecatId: user.revenuecatId || user.id,
+      revenuecatId: user.revenuecatId?.trim() || String(user.id),
       lifetimeProducts: allowedLifetimeProductIds(),
       name: userDoc.name ?? null,
       roleNames: Array.isArray(userDoc.roleNames) ? userDoc.roleNames : [],

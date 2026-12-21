@@ -43,14 +43,21 @@ function serial<T>(work: () => Promise<T>) {
   )
   return result
 }
-type State = { price?: string; message?: string; busy?: boolean; pending?: boolean }
+type State = {
+  waiting?: boolean
+  price?: string
+  message?: string
+  busy?: boolean
+  pending?: boolean
+}
 const Context = createContext<(State & { run: (restore: boolean) => void }) | null>(null)
 
 export function BillingProvider({ children }: PropsWithChildren) {
   const { session, token, isDemoMode, refresh } = useSession()
   const { origin } = useServer()
-  const account =
-    key && origin === billingOrigin && !isDemoMode && token ? session?.revenuecatId : undefined
+  const eligible = Boolean(key && origin === billingOrigin && !isDemoMode && token && session?.id)
+  const account = eligible ? session?.revenuecatId : undefined
+  const waiting = eligible && (!account || !session?.lifetimeProducts?.length)
   const [state, setState] = useState<State>({})
   const locked = useRef(false)
   const products = session?.lifetimeProducts
@@ -59,7 +66,7 @@ export function BillingProvider({ children }: PropsWithChildren) {
     let active = true
     setPack(undefined)
     setState({})
-    if (!account || !key) return
+    if (!account || !key || waiting) return
     void serial(async () => {
       if (!active) return
       const purchases = sdk()
@@ -81,14 +88,24 @@ export function BillingProvider({ children }: PropsWithChildren) {
           await purchases.logOut()
       }).catch(() => {})
     }
-  }, [account, key, products?.join('|')])
+  }, [account, waiting, products?.join('|')])
   useEffect(() => {
-    if (!account) return
+    if (!eligible) return
     const sub = AppState.addEventListener('change', (status) => {
       if (status === 'active' && !locked.current) void refresh()
     })
     return () => sub.remove()
-  }, [account, refresh])
+  }, [eligible, refresh])
+  // Older sessions lack the server's billing mapping. Retry briefly during rolling deploys.
+  useEffect(() => {
+    if (!waiting) return
+    const timers = [5000, 20000, 60000].map((delay) =>
+      setTimeout(() => {
+        if (AppState.currentState === 'active') void refresh()
+      }, delay),
+    )
+    return () => timers.forEach(clearTimeout)
+  }, [waiting, refresh])
   useEffect(() => {
     if (session?.entitlements.tier === 'lifetime' && state.pending) setState({})
   }, [session?.entitlements.tier, state.pending])
@@ -167,7 +184,9 @@ export function BillingProvider({ children }: PropsWithChildren) {
     }
   }
   return (
-    <Context.Provider value={account ? { ...state, price: pack?.product.priceString, run } : null}>
+    <Context.Provider
+      value={eligible ? { ...state, waiting, price: pack?.product.priceString, run } : null}
+    >
       {children}
     </Context.Provider>
   )
@@ -199,6 +218,15 @@ export function LifetimeActions({ settings = false }: { settings?: boolean }) {
       </Text>
     </TouchableOpacity>
   )
+  if (billing.waiting)
+    return (
+      <View style={{ marginVertical: 8 }}>
+        <Text style={{ color: colors.dim }}>
+          Purchase details are unavailable for this account. Refresh to check again.
+        </Text>
+        {action('Refresh purchase details', () => void refresh())}
+      </View>
+    )
   return (
     <View style={{ gap: 4, marginVertical: 8 }}>
       {settings && session?.entitlements.tier === 'lifetime' && (
