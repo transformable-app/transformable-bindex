@@ -6,19 +6,8 @@ import sharp from 'sharp'
 const assetsDir = fileURLToPath(new URL('../assets/', import.meta.url))
 const mark = await readFile(path.join(assetsDir, 'bindex-mark.svg'))
 const adaptiveMark = await readFile(path.join(assetsDir, 'bindex-adaptive.svg'))
-const icon = await sharp(mark).resize(1024, 1024).png().toBuffer()
-
-await sharp({
-  create: {
-    width: 1024,
-    height: 1024,
-    channels: 4,
-    background: '#cce891',
-  },
-})
-  .composite([{ input: icon }])
-  .png()
-  .toFile(path.join(assetsDir, 'icon.png'))
+// iOS applies its own corner mask and requires an opaque app icon.
+await sharp(mark).resize(1024, 1024).removeAlpha().png().toFile(path.join(assetsDir, 'icon.png'))
 
 await sharp(mark).resize(1024, 1024).png().toFile(path.join(assetsDir, 'splash-icon.png'))
 await sharp(path.resolve(assetsDir, '../../../public/favicon.svg'), { density: 576 })

@@ -114,6 +114,7 @@ export function BindexScreen({
       if (!response.ok || !result.ok) throw new Error(result.error || 'Account deletion failed.')
       setDeletePassword('')
       await signOut()
+      Alert.alert('Account deleted', 'Your account and inventory have been deleted.')
     } catch (error) {
       Alert.alert(
         'Could not delete account',
@@ -191,7 +192,11 @@ export function BindexScreen({
   )
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: colors.paper }]}>
-      <ScrollView contentContainerStyle={s.content}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={s.content}
+      >
         <View style={s.top}>
           <View>
             <Text style={[s.kicker, { color: colors.dim }]}>
@@ -691,10 +696,16 @@ export function BindexScreen({
                   : 'Connected to Bindex'}
             </Text>
             {button(Settings, 'Server settings', () => router.push('/(auth)/server-setup'))}
-            {button(LogOut, 'Sign out', () => void signOut())}
+            {session && <Text style={{ color: colors.dim }}>Signed in as {session.email}</Text>}
+            {button(
+              LogOut,
+              isDemoMode ? 'Exit demo to sign in or create an account' : 'Sign out',
+              () => void signOut(),
+            )}
             {!isDemoMode &&
-              session?.roleNames.length === 1 &&
-              session.roleNames[0] === 'Customer' && (
+              session &&
+              (!session.roleNames?.length ||
+              (session.roleNames.length === 1 && session.roleNames[0] === 'Customer') ? (
                 <View style={{ marginTop: 24, gap: 10 }}>
                   <Text style={{ color: colors.ink, fontSize: 16, fontWeight: '800' }}>
                     Delete account
@@ -733,7 +744,11 @@ export function BindexScreen({
                     </Text>
                   </TouchableOpacity>
                 </View>
-              )}
+              ) : (
+                <Text style={{ color: colors.dim }}>
+                  Contact your server administrator to delete a staff account.
+                </Text>
+              ))}
             <Text
               style={{
                 color: colors.accent,

@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { parseBinCode } from '@web/lib/bindex/links'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowRight, KeyRound, Server, Package } from 'lucide-react-native'
+import { ArrowRight, KeyRound, Server, Package, UserPlus } from 'lucide-react-native'
 import { useSession } from '@/auth/AuthProvider'
 import { useServer } from '@/config/ServerProvider'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -27,22 +27,63 @@ export default function SignInScreen() {
   const server = useServer()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(auth.error)
 
+  const disabled =
+    busy ||
+    !server.config ||
+    !email.trim() ||
+    !password ||
+    (creating && (password.length < 12 || password.length > 128))
+
   async function submit() {
-    if (busy || !email.trim() || !password) return
+    if (disabled) return
+    let created = false
     setBusy(true)
     setError(null)
     try {
-      await auth.signIn(email.trim(), password)
+      if (creating) {
+        if (!server.origin) throw new Error('Connect to a compatible Bindex server first.')
+        const response = await fetch(`${server.origin}/api/bindex/account`, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            plan: 'free',
+            name: name.trim() || undefined,
+            email: email.trim().toLowerCase(),
+            password,
+          }),
+        })
+        if (!response.ok) {
+          const result = (await response.json().catch(() => ({}))) as { error?: string }
+          throw new Error(
+            result.error ||
+              (response.status === 409
+                ? 'An account with this email already exists.'
+                : 'Could not create account. Check your details and try again.'),
+          )
+        }
+        created = true
+        setCreating(false)
+      }
+      await auth.signIn(email.trim().toLowerCase(), password)
       router.replace(
         destination
           ? { pathname: '/bin/[code]', params: { code: `BX-${destination}` } }
           : '/(tabs)',
       )
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Sign-in failed. Please try again.')
+      setError(
+        created
+          ? 'Account created. Sign in to continue.'
+          : cause instanceof Error
+            ? cause.message
+            : 'Please try again.',
+      )
     } finally {
       setBusy(false)
     }
@@ -105,6 +146,26 @@ export default function SignInScreen() {
           )}
 
           <View style={styles.form}>
+            {creating && (
+              <TextInput
+                accessibilityLabel="Name (optional)"
+                autoCapitalize="words"
+                maxLength={100}
+                placeholder="Name (optional)"
+                placeholderTextColor={colors.dim}
+                value={name}
+                onChangeText={setName}
+                style={[
+                  styles.input,
+                  {
+                    color: colors.ink,
+                    backgroundColor: colors.field,
+                    borderColor: colors.rule,
+                    fontFamily: fonts.body,
+                  },
+                ]}
+              />
+            )}
             <TextInput
               accessibilityLabel="Email"
               autoCapitalize="none"
@@ -130,6 +191,7 @@ export default function SignInScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry
+              autoComplete={creating ? 'new-password' : 'current-password'}
               placeholder="Password"
               placeholderTextColor={colors.dim}
               value={password}
@@ -147,24 +209,44 @@ export default function SignInScreen() {
 
             <TouchableOpacity
               accessibilityRole="button"
-              disabled={busy || !email.trim() || !password || serverUnavailable}
+              disabled={disabled}
               onPress={() => void submit()}
               style={[
                 styles.primaryBtn,
                 {
-                  backgroundColor:
-                    busy || !email.trim() || !password || serverUnavailable
-                      ? colors.rule
-                      : '#173f30',
+                  backgroundColor: disabled ? colors.rule : '#173f30',
                 },
               ]}
             >
               <Text style={[styles.primaryBtnText, { fontFamily: fonts.body }]}>
-                {busy ? 'Signing in…' : 'Sign in'}
+                {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
               </Text>
               <ArrowRight size={16} color="#faf7e9" />
             </TouchableOpacity>
           </View>
+
+          {creating && (
+            <Text style={[styles.subtitle, { color: colors.dim, fontFamily: fonts.body }]}>
+              Use a password with 12 to 128 characters.
+            </Text>
+          )}
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => {
+              setCreating(!creating)
+              setError(null)
+            }}
+            style={[
+              styles.secondaryBtn,
+              { backgroundColor: colors.surface, borderColor: colors.rule },
+            ]}
+          >
+            <UserPlus size={16} color={colors.ink} />
+            <Text style={[styles.secondaryBtnText, { color: colors.ink, fontFamily: fonts.body }]}>
+              {creating ? 'Already have an account? Sign in' : 'Create a free account'}
+            </Text>
+          </TouchableOpacity>
 
           {(error || server.error) && (
             <View
