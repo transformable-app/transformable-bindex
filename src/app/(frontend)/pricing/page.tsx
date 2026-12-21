@@ -98,13 +98,6 @@ export default async function PricingPage({
             </div>
           ))}
         </div>
-        <section className="space-y-2 text-sm">
-          <h2 className="font-bold">Keep a copy of your photos</h2>
-          <p>
-            On both plans, we delete each media file one year after upload. Your inventory stays.
-            Download a ZIP from Settings before files expire to keep your own archive.
-          </p>
-        </section>
       </div>
     </main>
   )

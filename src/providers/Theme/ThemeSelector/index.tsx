@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import React, { useState } from 'react'
 
@@ -35,8 +30,12 @@ export const ThemeSelector: React.FC = () => {
   }
 
   React.useEffect(() => {
-    const preference = window.localStorage.getItem(themeLocalStorageKey)
-    setValue(preference ?? 'system')
+    try {
+      const preference = window.localStorage.getItem(themeLocalStorageKey)
+      setValue(preference === 'light' || preference === 'dark' ? preference : 'system')
+    } catch {
+      setValue('system')
+    }
   }, [])
 
   const currentTheme = themeOptions.find((option) => option.value === value) || themeOptions[0]

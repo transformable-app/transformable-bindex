@@ -55,13 +55,7 @@
       "expo-router",
       "./plugins/withBindexFmt",
       "./plugins/withBindexLinks",
-      "expo-secure-store",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Bindex uses your photo library to attach photos to inventory items."
-        }
-      ]
+      "expo-secure-store"
     ]
   }
 }

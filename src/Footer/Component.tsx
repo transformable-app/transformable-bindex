@@ -54,11 +54,11 @@ export async function Footer() {
           }}
         />
       )}
-      <footer className="mt-auto border-t border-[#3d3520] bg-[#271d02] text-white">
+      <footer className="mt-auto border-t border-border bg-card text-card-foreground">
         <div className="container pt-6 md:hidden">
           <a
             href="https://transformable.app/"
-            className="flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-white/15"
+            className="flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:bg-accent"
           >
             <span aria-hidden="true">📱</span>
             <span>Host with transformable.app</span>
@@ -79,13 +79,13 @@ export async function Footer() {
           </Link>
 
           <div className="flex flex-col-reverse items-center md:items-start md:flex-row gap-4 md:items-center">
-            <div className="[&_*]:!text-white">
+            <div className="text-foreground">
               <ThemeSelector />
             </div>
             <div className="flex flex-col md:flex-row items-center gap-4">
               <nav className="flex flex-col md:flex-row gap-4">
                 {navItems.map(({ link }, i) => {
-                  return <CMSLink className="text-white" key={i} {...link} />
+                  return <CMSLink className="text-foreground" key={i} {...link} />
                 })}
               </nav>
               {socialIcons.length > 0 && (
@@ -99,7 +99,7 @@ export async function Footer() {
                         href={social.url}
                         target={social.newTab ? '_blank' : '_self'}
                         rel={social.newTab ? 'noopener noreferrer' : undefined}
-                        className="text-white hover:text-gray-300 transition-colors"
+                        className="text-foreground hover:text-primary transition-colors"
                         aria-label={social.platform}
                       >
                         <IconComponent className="w-5 h-5" />

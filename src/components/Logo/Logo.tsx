@@ -12,7 +12,7 @@ export const Logo = (props: Props) => {
 
   return (
     <span className={clsx('inline-flex items-center gap-2', className)}>
-      <BindexMark className="h-[34px] w-[34px] shrink-0 text-[#173f30]" />
+      <BindexMark className="h-[34px] w-[34px] shrink-0 text-current" />
       <span
         className="text-[28px] font-bold leading-none tracking-[-0.04em]"
         style={{ fontFamily: 'Georgia, serif' }}

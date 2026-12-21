@@ -1,5 +1,2 @@
-export type Theme = 'dark' | 'light'
-
-export const themeLocalStorageKey = 'payload-theme'
-
-export const defaultTheme = 'light'
+export type { Theme } from '../types'
+export { defaultTheme, themeLocalStorageKey } from '../shared'

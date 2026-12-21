@@ -1,4 +1,4 @@
-# Bindex Lifetime and media storage
+# Bindex Lifetime and legacy media storage
 
 ## Launch the introductory offer
 
@@ -7,13 +7,9 @@
 3. Set `REVENUECAT_SECRET_API_KEY` to a RevenueCat v1 server key for subscriber lookup. Set a random `REVENUECAT_WEBHOOK_SECRET`. Configure RevenueCat to POST to `/api/bindex/revenuecat/webhook` with the Authorization header `Bearer <secret>`. Include non-renewing purchases, cancellations, refund reversals and expirations.
 4. Test with an isolated sandbox project/database, sandbox link and `REVENUECAT_ENVIRONMENT=SANDBOX`. Verify the account can add a seventh bin after payment and loses that ability after a refund. In production use the production link and `REVENUECAT_ENVIRONMENT=PRODUCTION`. Refresh after webhook delivery. Existing Stripe invite links still work.
 
-## Activate retention
+## Dormant backend retention
 
-Both plans retain uploaded originals and generated sizes for one calendar year from creation in UTC. February 29 anniversaries fall on February 28. In Settings, download the media ZIP and inventory JSON before expiry. ZIP filenames start with the media ID to match inventory references. Files live in the configured Payload media directory, which defaults to public/media.
-
-Notify existing users and allow time for export before enabling cleanup. **The first run also removes existing uploads already over a year old.** Only media with a Bindex uploader marker qualifies. Cleanup clears item and container photo references and deletes the media through Payload. Inventory records remain. External backups have their own retention policies.
-
-For Docker Compose, set `COMPOSE_PROFILES=retention` and run `docker compose up -d` after deploying the updated image. The worker runs hourly and drains batches of 50. Alternatively, schedule an hourly POST to `/api/bindex/retention` with `Authorization: Bearer <CRON_SECRET>` and repeat while `hasMore` is true. Use one scheduler. Monitor failed requests. This endpoint deletes files immediately.
+The retention worker and endpoint remain available as backend infrastructure, but they are not offered as a current user-facing Bindex feature. Do not direct users to download a media ZIP or describe photo upload/retention as part of current plans. Enabling cleanup is an operational decision: it deletes eligible Bindex media and clears associated item and container photo references while inventory records remain.
 
 ## Checkout references
 

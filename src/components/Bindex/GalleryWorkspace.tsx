@@ -911,21 +911,6 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                     <ChevronRight />
                   </button>
                 )}
-                {user && (
-                  <>
-                    <button onClick={() => window.location.assign('/api/bindex/media/archive')}>
-                      <span>
-                        <Download />
-                        Download media archive (ZIP)
-                      </span>
-                      <ChevronRight />
-                    </button>
-                    <div className="settings-note">
-                      Media is deleted one year after upload. Save a copy before it expires. Your
-                      inventory stays.
-                    </div>
-                  </>
-                )}
                 <button onClick={exportJSON}>
                   <span>
                     <Download />

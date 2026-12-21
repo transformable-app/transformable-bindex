@@ -27,7 +27,8 @@ export const InitTheme: React.FC = () => {
     }
 
     var themeToSet = '${defaultTheme}'
-    var preference = window.localStorage.getItem('${themeLocalStorageKey}')
+    var preference = null
+    try { preference = window.localStorage.getItem('${themeLocalStorageKey}') } catch (_) {}
 
     if (themeIsValid(preference)) {
       themeToSet = preference
@@ -40,6 +41,7 @@ export const InitTheme: React.FC = () => {
     }
 
     document.documentElement.setAttribute('data-theme', themeToSet)
+    document.documentElement.style.colorScheme = themeToSet
   })();
   `,
       }}
