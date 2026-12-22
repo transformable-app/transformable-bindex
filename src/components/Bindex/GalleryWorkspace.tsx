@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useEffect, useMemo, useState } from 'react'
 import {
   LogIn,
@@ -1153,6 +1154,27 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
               />
             </div>
           )}
+          <footer className="bindex-mobile-banner print-hide">
+            <div>
+              <h2>Bindex on iPhone</h2>
+              <p>Scan a bin’s QR code to see what’s inside.</p>
+              <a
+                className="primary"
+                href="https://testflight.apple.com/join/6nx8kv2F"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Try in TestFlight <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <Image
+              src="/bindex-iphone.webp"
+              alt="Bindex home inventory on iPhone"
+              width={600}
+              height={1304}
+              unoptimized
+            />
+          </footer>
         </section>
       </div>
       {selected && (

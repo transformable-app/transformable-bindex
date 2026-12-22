@@ -71,6 +71,7 @@ const relationId = (value: unknown) =>
 const validateHome: CollectionBeforeValidateHook = async ({
   data,
   originalDoc,
+  operation,
   req,
   collection,
 }) => {
@@ -80,11 +81,11 @@ const validateHome: CollectionBeforeValidateHook = async ({
   if (
     !home ||
     !owner ||
-    (originalDoc &&
-      (home !== relationId(originalDoc.home) || owner !== relationId(originalDoc.user)))
+    (operation === 'update' &&
+      (home !== relationId(originalDoc?.home) || owner !== relationId(originalDoc?.user)))
   )
     throw new APIError('Inventory must stay in its original home.', 400)
-  if (!originalDoc) {
+  if (operation === 'create') {
     const parent = await req.payload.findByID({
       collection: 'homes',
       id: String(home),

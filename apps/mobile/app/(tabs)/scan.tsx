@@ -96,52 +96,54 @@ export default function Scan() {
         contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
       >
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Close camera"
-          onPress={closeCamera}
-          style={{ alignSelf: 'flex-end', paddingHorizontal: 18, paddingVertical: 11, backgroundColor: colors.surface, borderRadius: 9, marginBottom: 12 }}
-        >
-          <Text style={{ color: colors.ink, fontWeight: '700' }}>Close</Text>
-        </TouchableOpacity>
         <Text style={{ fontSize: 27, fontWeight: '700', color: colors.ink, marginBottom: 16 }}>
           Scan a label
         </Text>
         {permission?.granted && cameraEnabled && focused && foreground ? (
-          <View style={{ height: 360, borderRadius: 16, overflow: 'hidden' }}>
-            <CameraView
-              style={{ flex: 1 }}
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={
-                locked || scanned.current
-                  ? undefined
-                  : (e) => {
-                      if (scanned.current) return
-                      scanned.current = true
-                      setLocked(true)
-                      find(e.data)
-                      if (unlockTimer.current) clearTimeout(unlockTimer.current)
-                      unlockTimer.current = setTimeout(() => {
-                        setLocked(false)
-                        scanned.current = false
-                        unlockTimer.current = null
-                      }, 1500)
-                    }
-              }
-            />
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 95,
-                left: '17%',
-                width: '66%',
-                height: 170,
-                borderColor: 'white',
-                borderWidth: 3,
-                borderRadius: 18,
-              }}
-            />
+          <View style={{ gap: 12 }}>
+            <View style={{ height: 360, borderRadius: 16, overflow: 'hidden' }}>
+              <CameraView
+                style={{ flex: 1 }}
+                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                onBarcodeScanned={
+                  locked || scanned.current
+                    ? undefined
+                    : (e) => {
+                        if (scanned.current) return
+                        scanned.current = true
+                        setLocked(true)
+                        find(e.data)
+                        if (unlockTimer.current) clearTimeout(unlockTimer.current)
+                        unlockTimer.current = setTimeout(() => {
+                          setLocked(false)
+                          scanned.current = false
+                          unlockTimer.current = null
+                        }, 1500)
+                      }
+                }
+              />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 95,
+                  left: '17%',
+                  width: '66%',
+                  height: 170,
+                  borderColor: 'white',
+                  borderWidth: 3,
+                  borderRadius: 18,
+                }}
+              />
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Close camera"
+              onPress={closeCamera}
+              style={{ alignSelf: 'flex-end', paddingHorizontal: 18, paddingVertical: 11, backgroundColor: colors.surface, borderRadius: 9, marginBottom: 12 }}
+            >
+              <Text style={{ color: colors.ink, fontWeight: '700' }}>Close</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <TouchableOpacity

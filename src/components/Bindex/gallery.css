@@ -71,3 +71,33 @@ html[data-theme='dark'] .bindex-shell {
 .checklist-check > .checklist-label:last-child { color: var(--gallery-ink); font-size: 16px; overflow-wrap: anywhere; }
 .checklist-label .tick { width: 28px; height: 28px; flex: none; font-size: 20px; }
 .checklist .scan-form input[name="emoji"] { flex: 0 0 6rem; text-align: center; }
+
+.bindex-mobile-banner {
+  margin-top: 36px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--gallery-selected);
+}
+.bindex-mobile-banner div { padding: 32px 0; }
+.bindex-mobile-banner h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.6px; }
+.bindex-mobile-banner p { margin: 6px 0 18px; color: var(--gallery-muted); font-size: 15px; }
+.bindex-mobile-banner img {
+  align-self: flex-end;
+  width: 178px;
+  height: auto;
+  margin: 24px 0 -195px;
+  border: 5px solid #192d26;
+  border-radius: 28px;
+  box-shadow: 0 8px 24px #10251b33;
+}
+.bindex-mobile-banner .primary:hover { background: var(--gallery-accent); text-decoration: underline; }
+@media (max-width: 600px) {
+  .bindex-mobile-banner { flex-direction: column; text-align: center; }
+  .bindex-mobile-banner div { padding: 24px 0 0; }
+  .bindex-mobile-banner img { align-self: center; margin-top: 0; }
+}

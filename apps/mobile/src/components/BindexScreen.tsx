@@ -298,7 +298,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
                   <Text style={{ color: colors.dim }}>
                     The free plan includes one home. Lifetime lets you add unlimited homes.
                   </Text>
-                  <LifetimeActions />
+                  {page !== 'settings' && <LifetimeActions />}
                 </View>
               ))}
             {managing && (

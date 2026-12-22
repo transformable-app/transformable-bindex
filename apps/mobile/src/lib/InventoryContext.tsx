@@ -176,7 +176,11 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         return
       }
       try {
-        const plan = await request('/api/mobile/v1/inventory/start', 'POST', {})
+        // Older servers can reject sample creation while the user's inventory is readable.
+        const plan = await request('/api/mobile/v1/inventory/start', 'POST', {}).catch((error) => {
+          if (error?.status !== 400) throw error
+          return { limit: session.isPro ? null : FREE_MAX_CONTAINERS }
+        })
         const homes = await request('/api/mobile/v1/homes')
         const listed: Inventory['home'][] = (homes.docs ?? []).map((h: any) => ({
           id: rel(h.id),
