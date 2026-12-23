@@ -1166,6 +1166,20 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
               >
                 Try in TestFlight <span aria-hidden="true">↗</span>
               </a>
+              <a
+                className="app-store"
+                href="https://apps.apple.com/us/app/bindex-home-inventory/id6848941811"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Image
+                  src="/app-store-badge.svg"
+                  alt="Download Bindex on the App Store"
+                  width={150}
+                  height={50}
+                  unoptimized
+                />
+              </a>
             </div>
             <Image
               src="/bindex-iphone.webp"

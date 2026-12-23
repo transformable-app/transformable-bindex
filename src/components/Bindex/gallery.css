@@ -86,7 +86,7 @@ html[data-theme='dark'] .bindex-shell {
 .bindex-mobile-banner div { padding: 32px 0; }
 .bindex-mobile-banner h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.6px; }
 .bindex-mobile-banner p { margin: 6px 0 18px; color: var(--gallery-muted); font-size: 15px; }
-.bindex-mobile-banner img {
+.bindex-mobile-banner > img {
   align-self: flex-end;
   width: 178px;
   height: auto;
@@ -96,8 +96,12 @@ html[data-theme='dark'] .bindex-shell {
   box-shadow: 0 8px 24px #10251b33;
 }
 .bindex-mobile-banner .primary:hover { background: var(--gallery-accent); text-decoration: underline; }
+.bindex-mobile-banner .app-store { display: inline-flex; vertical-align: middle; margin-left: 12px; border-radius: 8px; }
+.bindex-mobile-banner .app-store img { display: block; width: 150px; height: auto; }
+.bindex-mobile-banner .app-store:focus-visible { outline: 2px solid var(--gallery-accent); outline-offset: 4px; }
 @media (max-width: 600px) {
   .bindex-mobile-banner { flex-direction: column; text-align: center; }
   .bindex-mobile-banner div { padding: 24px 0 0; }
-  .bindex-mobile-banner img { align-self: center; margin-top: 0; }
+  .bindex-mobile-banner > img { align-self: center; margin-top: 0; }
+  .bindex-mobile-banner .app-store { margin: 10px 0 0; }
 }
