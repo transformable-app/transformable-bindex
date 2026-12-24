@@ -2,6 +2,8 @@
 
 Bindex is a home inventory app for organizing items by home, room, and container. It is built with Next.js and Payload CMS. The current web experience is available at `/`; the project also contains a mobile app workspace.
 
+[![Open Bindex on the web](https://img.shields.io/badge/Web-Open_Bindex-2D6A4F?style=for-the-badge&logo=googlechrome&logoColor=white)](https://bindex.formable.app) [![Download Bindex on the App Store](https://img.shields.io/badge/App_Store-Download-0D96F6?style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/us/app/bindex-home-inventory/id6848941811) [![Join the Bindex TestFlight beta](https://img.shields.io/badge/TestFlight-Join_Beta-0D96F6?style=for-the-badge&logo=testflight&logoColor=white)](https://testflight.apple.com/join/6nx8kv2F)
+
 ## Implemented in this checkout
 
 - **Home inventory workspace** — Browse rooms and containers, search and filter inventory, view container contents, and manage items and checklists.
