@@ -124,14 +124,44 @@ const escapeXml = (text: string) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 function svg(w: number, h: number, body: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${round(w)}mm" height="${round(h)}mm" viewBox="0 0 ${round(w)} ${round(h)}"><rect width="100%" height="100%" fill="white"/>${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${round(w)}mm" height="${round(h)}mm" viewBox="0 0 ${round(w)} ${round(h)}"><rect width="${round(w)}" height="${round(h)}" fill="white"/>${body}</svg>`
 }
+// Estimate advances conservatively across Arial, native fallback fonts and emoji.
+const advance = (char: string) =>
+  /[ilI .,'·]/.test(char)
+    ? 0.35
+    : /[MWmw@]/.test(char) || char.charCodeAt(0) > 127
+      ? 1.06
+      : /[A-Z]/.test(char)
+        ? 0.78
+        : 0.63
+
+function locationLines(location: string, width: number) {
+  const words = location.trim().split(/\s+/)
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word
+    if (
+      line &&
+      word !== '·' &&
+      lines.length < 2 &&
+      Array.from(next).reduce((sum, c) => sum + advance(c), 0) * 4 > width
+    ) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  return [...lines, line]
+}
+
 function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
   const d = s.design,
     privateLabel = d === 'Privacy' || d === 'QR only'
   const color = s.mono ? '#000000' : /^#[a-f0-9]{6}$/i.test(b.color ?? '') ? b.color! : '#17604b'
   const pad = Math.min(w, h) * 0.055
   const lines: [string, number][] = []
+  let locationIndex = -1
   if (!privateLabel) {
     const icon = s.icon
       ? s.mono && /\p{Extended_Pictographic}/u.test(b.icon ?? '')
@@ -144,8 +174,10 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
         [icon, s.name ? b.name : ''].filter(Boolean).join(' '),
         d === 'Large print' ? 1.9 : d === 'Shelf strip' ? 1.45 : 1.15,
       ])
-    if (d !== 'Moving' && d !== 'Compact' && d !== 'Shelf strip')
+    if (d !== 'Moving' && d !== 'Compact' && d !== 'Shelf strip') {
+      locationIndex = lines.length
       lines.push([[s.room && b.room, s.zone && b.zoneLabel].filter(Boolean).join(' · '), 0.78])
+    }
     if (d === 'Contents') {
       const choices = s.contents.split(',').map((t) => Number(t.trim()) - 1)
       const items = s.contents.trim()
@@ -182,20 +214,20 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
   const tw = vertical ? W : W - q - pad,
     th = vertical ? H - q - pad : H
   const tx = vertical ? w / 2 : right ? pad : pad * 2 + q
+  const location = lines[locationIndex]
+  if (location?.[0]) {
+    const wrapped = locationLines(location[0], tw)
+    rows.splice(
+      rows.indexOf(location),
+      1,
+      ...wrapped.map((part): [string, number] => [part, wrapped.length > 1 ? 0.56 : location[1]]),
+    )
+  }
   const total = rows.reduce((sum, [, weight]) => sum + weight, 0)
   const font = Math.min(th / (total * 1.38), (Math.min(w, h) * 0.116 * s.font) / 100)
   let ty = (vertical ? pad * 2 + q : pad) + (th - font * total * 1.38) / 2
   for (const [line, weight] of rows) {
-    // Estimate advances conservatively across Arial, native fallback fonts and emoji.
     const chars = Array.from(line)
-    const advance = (char: string) =>
-      /[ilI .,'·]/.test(char)
-        ? 0.35
-        : /[MWmw@]/.test(char) || char.charCodeAt(0) > 127
-          ? 1.06
-          : /[A-Z]/.test(char)
-            ? 0.78
-            : 0.63
     const units = chars.reduce((n, c) => n + advance(c), 0)
     const target = font * weight
     const size = Math.min(

@@ -7,6 +7,20 @@ import { binLink } from '../../src/lib/bindex/links'
 const bin = { code: '4K9M', name: 'Camping gear', room: 'Garage', items: ['Tent', 'Radio'] }
 const bins = [bin, { ...bin, name: 'Lights', room: 'Attic', code: '7T2P' }]
 const copies = { '4K9M': 1 }
+const svgDimensions = (svg: string) => {
+  const viewBox = svg.match(/<svg\b[^>]*\bviewBox="0 0 ([\d.]+) ([\d.]+)"/)
+  expect(viewBox).not.toBeNull()
+  const background = svg.match(
+    /<rect\b(?=[^>]*\bfill="white")(?=[^>]*\bwidth="([\d.]+)")(?=[^>]*\bheight="([\d.]+)")[^>]*\/>/,
+  )
+  expect(background).not.toBeNull()
+  expect(Number(background?.[1])).toBe(Number(viewBox?.[1]))
+  expect(Number(background?.[2])).toBe(Number(viewBox?.[2]))
+}
+const visibleText = (svg: string) =>
+  [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)]
+    .map(([, text]) => text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
+    .join(' ')
 describe('Label designer', () => {
   it.each(['1', '2', '4', '6'])('fits names on large labels at %s per page', (count) => {
     for (const paper of ['Letter', 'A4']) {
@@ -15,6 +29,30 @@ describe('Label designer', () => {
       expect(job.pages[0]).toContain(bin.name)
     }
   })
+  it.each(['1', '2', '4', '6'])(
+    'uses a full-page white background for Letter and A4 at %s per page',
+    (count) => {
+      for (const paper of ['Letter', 'A4']) {
+        const job = buildJob([bin], { ...defaults, paper, count }, copies)
+        for (const page of job.pages) svgDimensions(page)
+        for (const label of job.labels) svgDimensions(label)
+      }
+    },
+  )
+  it.each(['1', '2', '4', '6'])(
+    'keeps the complete location visible on labels and sheets at %s per page',
+    (count) => {
+      const locatedBin = { ...bin, room: 'Garage', zoneLabel: 'North rack · Shelf 2' }
+      const location = 'Garage · North rack · Shelf 2'
+      for (const paper of ['Letter', 'A4']) {
+        const job = buildJob([locatedBin], { ...defaults, paper, count }, copies)
+        expect(visibleText(job.labels[0])).toContain(location)
+        expect(visibleText(job.pages[0])).toContain(location)
+        expect(job.labels[0]).not.toContain('…')
+        expect(job.pages[0]).not.toContain('…')
+      }
+    },
+  )
   it('preserves real QR modules on every stock and design', () => {
     const path = qrSvgPath(binLink(bin.code), 4).path
     for (const paper of papers)
