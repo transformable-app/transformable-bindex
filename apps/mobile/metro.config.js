@@ -19,6 +19,8 @@ config.resolver.nodeModulesPaths = [
 const queryStringBase = path.resolve(projectRoot, 'node_modules/query-string/base.js')
 const defaultResolveRequest = config.resolver.resolveRequest
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Shared label hooks must use the same React instance as the native renderer.
+  if (moduleName === 'react') return { type: 'sourceFile', filePath: require.resolve('react') }
   if (moduleName === 'query-string') {
     return { type: 'sourceFile', filePath: queryStringBase }
   }

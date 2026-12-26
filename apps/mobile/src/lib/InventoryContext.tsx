@@ -18,6 +18,7 @@ import { offlineQueue } from '@/cache/offlineQueue'
 
 export type BinItem = { id: string; name: string; quantity: number }
 export type Bin = {
+  createdAt?: string
   id: string
   code: string
   name: string
@@ -203,6 +204,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
         const rooms = (snapshot.rooms ?? []).map((r: any) => ({ id: rel(r.id), name: r.name }))
         const bins = (snapshot.containers ?? []).map((b: any) => ({
           id: rel(b.id),
+          createdAt: b.createdAt,
           code: b.code,
           name: b.name,
           room: rooms.find((r: Room) => r.id === rel(b.room))?.name ?? 'Unassigned',
@@ -427,6 +429,7 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       const room = data.rooms.find((r) => r.name === input.room)
       const localId = `local-bin-${Date.now()}`
       const local = {
+        createdAt: new Date().toISOString(),
         id: localId,
         code,
         name: input.name,

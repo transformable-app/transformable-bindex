@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
-import { printContainerLabels } from '@/lib/printLabels'
+import { printContainerLabel } from '@/lib/printLabels'
 import { useTheme } from '@/theme/ThemeProvider'
 import { isBinEmoji } from '@web/lib/bindex/emoji'
 import { binIcon } from '@/lib/binIcon'
@@ -354,7 +354,7 @@ export default function ContainerDetail() {
           </View>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => void printContainerLabels([bin])}
+          onPress={() => void printContainerLabel(bin)}
           style={{
             padding: 14,
             marginTop: 12,
@@ -369,6 +369,20 @@ export default function ContainerDetail() {
             <Printer size={18} color={colors.ink} accessible={false} />
             <Text style={{ textAlign: 'center', color: colors.ink }}>Print label</Text>
           </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => router.push({ pathname: '/labels', params: { code: bin.code } })}
+          style={{
+            padding: 14,
+            marginTop: 8,
+            borderWidth: 1,
+            borderColor: colors.rule,
+            borderRadius: 8,
+          }}
+        >
+          <Text style={{ textAlign: 'center', color: colors.ink, fontWeight: '600' }}>
+            Customize label
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

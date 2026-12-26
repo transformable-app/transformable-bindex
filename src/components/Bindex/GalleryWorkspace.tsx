@@ -29,11 +29,13 @@ import { api, ref, homePath, type Account, type Inventory } from './account'
 import { parseBinCode } from '@/lib/bindex/links'
 import { generateCode } from '@/lib/bindex/codes'
 import { PrintLabel } from './PrintLabel'
+import { LabelDesigner } from './LabelDesigner'
+import { quickPrint, hasSavedLabels } from './labelOutput'
 import type { Home as HomeDoc, Room, Checklist } from '@/payload-types'
 import { FREE_MAX_CONTAINERS } from '@/lib/bindex/pricing'
 import './gallery.css'
 
-type Bin = (typeof demoContainers)[number]
+type Bin = (typeof demoContainers)[number] & { createdAt?: string }
 type Appearance = 'light' | 'dark' | 'system'
 const tabs = ['Home', 'Rooms', 'Scan', 'Checklists', 'Settings']
 
@@ -114,6 +116,8 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   }
   const [bins, setBins] = useState<Bin[]>(demoContainers)
   const [tab, setTab] = useState('Home')
+  const [designing, setDesigning] = useState(false)
+  const [designerCode, setDesignerCode] = useState<string | undefined>()
   const [manageChecklists, setManageChecklists] = useState(false)
   const [room, setRoom] = useState('All rooms')
   const [query, setQuery] = useState('')
@@ -206,6 +210,8 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     })
   }
   function showInventory(next: Inventory | null) {
+    setDesigning(false)
+    setDesignerCode(undefined)
     setSnapshot(next)
     const containers = next?.containers ?? []
     if (!containers.length) {
@@ -215,6 +221,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
     setBins(
       containers.map((b) => ({
         name: b.name,
+        createdAt: b.createdAt,
         code: b.code,
         zone: b.zoneLabel ?? '',
         color: b.colorHex || '#317863',
@@ -372,6 +379,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         {
           name,
           room: selectedRoom,
+          createdAt: new Date().toISOString(),
           code: generateCode(),
           items: itemNames,
           zone: String(form.get('zone') || ''),
@@ -1122,26 +1130,50 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
           )}
           {tab === 'Labels' && (
             <>
-              <div className="title-row">
-                <div>
-                  <h1>Print QR labels</h1>
-                  <p>Print a label for each container.</p>
-                </div>
-                <button className="primary" onClick={() => window.print()}>
-                  <Printer size={17} /> Print
-                </button>
-              </div>
-              <div className={selected ? 'label-grid print-hide' : 'label-grid'}>
-                {bins.map((bin) => (
-                  <PrintLabel
-                    key={bin.code}
-                    code={bin.code}
-                    name={bin.name}
-                    room={bin.room}
-                    zone={bin.zone}
-                  />
-                ))}
-              </div>
+              {designing ? (
+                <LabelDesigner
+                  bins={bins.map((bin) => ({ ...bin, zoneLabel: bin.zone }))}
+                  initialCode={designerCode}
+                  onBack={() => {
+                    setDesigning(false)
+                    setDesignerCode(undefined)
+                  }}
+                />
+              ) : (
+                <>
+                  <div className="title-row">
+                    <div>
+                      <h1>Print QR labels</h1>
+                      <p>Print a label for each container.</p>
+                    </div>
+                    <div className="label-page-actions">
+                      <button
+                        className="primary label-design-button"
+                        onClick={() => {
+                          setDesigning(true)
+                          setDesignerCode(undefined)
+                        }}
+                      >
+                        Design labels
+                      </button>
+                      <button className="primary" onClick={() => window.print()}>
+                        <Printer size={17} /> Print
+                      </button>
+                    </div>
+                  </div>
+                  <div className={selected ? 'label-grid print-hide' : 'label-grid'}>
+                    {bins.map((bin) => (
+                      <PrintLabel
+                        key={bin.code}
+                        code={bin.code}
+                        name={bin.name}
+                        room={bin.room}
+                        zone={bin.zone}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
           {selected && (
@@ -1336,8 +1368,25 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 </div>
               ))
             )}
-            <button className="primary wide" onClick={() => window.print()}>
+            <button
+              className="primary wide"
+              onClick={() => {
+                if (hasSavedLabels()) void quickPrint({ ...selected, zoneLabel: selected.zone })
+                else window.print()
+              }}
+            >
               <Printer size={17} /> Print label
+            </button>
+            <button
+              className="ld-detail-design"
+              onClick={() => {
+                setDesigning(true)
+                setDesignerCode(selected.code)
+                setSelected(null)
+                setTab('Labels')
+              }}
+            >
+              Design this label
             </button>
           </article>
         </div>
