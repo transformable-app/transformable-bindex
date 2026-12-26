@@ -101,7 +101,7 @@ html[data-theme='dark'] .bindex-shell {
 .bindex-mobile-banner .app-store:focus-visible { outline: 2px solid var(--gallery-accent); outline-offset: 4px; }
 @media (max-width: 600px) {
   .bindex-mobile-banner { flex-direction: column; text-align: center; }
-  .bindex-mobile-banner div { padding: 24px 0 0; }
+  .bindex-mobile-banner div { display: flex; flex-direction: column; align-items: center; padding: 24px 0 0; }
   .bindex-mobile-banner > img { align-self: center; margin-top: 0; }
   .bindex-mobile-banner .app-store { margin: 10px 0 0; }
 }

@@ -5,8 +5,8 @@
  * — Putting Away Christmas Decorations.
  *
  * Usage:
- *   node scripts/youtube-shorts/render-christmas-short.mjs --preview   # renders 7 scene keyframes + thumb
- *   node scripts/youtube-shorts/render-christmas-short.mjs             # renders all 840 frames
+ *   node scripts/youtube-shorts/render-christmas-short.mjs --preview --location=garage
+ *   node scripts/youtube-shorts/render-christmas-short.mjs --location=basement
  */
 
 import fs from 'node:fs/promises'
@@ -17,9 +17,17 @@ import sharp from 'sharp'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '../..')
-const FRAMES_DIR = path.join(ROOT, 'marketing', '.tmp', 'frames')
-const PREVIEW_DIR = path.join(ROOT, 'marketing', '.tmp', 'previews')
-const THUMB_PATH = path.join(ROOT, 'marketing', 'bindex-christmas-shorts-thumb.png')
+const locationArg = process.argv.find((arg) => arg.startsWith('--location='))?.split('=')[1] ?? 'attic'
+const LOCATION_VARIANTS = {
+  attic: { room: 'Attic', spot: 'West shelf', tag: 'Attic · West shelf', roomFill: '#f4eddd', shelf: '#b78a5c' },
+  garage: { room: 'Garage', spot: 'North rack', tag: 'Garage · North rack', roomFill: '#d9e0dc', shelf: '#737c78' },
+  basement: { room: 'Basement', spot: 'Utility shelf', tag: 'Basement · Utility shelf', roomFill: '#d8d7d1', shelf: '#77736b' },
+}
+if (!LOCATION_VARIANTS[locationArg]) throw new Error(`Unknown --location=${locationArg}; choose attic, garage, or basement`)
+const LOCATION = LOCATION_VARIANTS[locationArg]
+const FRAMES_DIR = path.join(ROOT, 'marketing', '.tmp', locationArg, 'frames')
+const PREVIEW_DIR = path.join(ROOT, 'marketing', '.tmp', locationArg, 'previews')
+const THUMB_PATH = path.join(ROOT, 'marketing', `bindex-christmas-shorts-${locationArg}-thumb.png`)
 
 const W = 1080
 const H = 1920
@@ -702,7 +710,7 @@ function renderScene2(lt) {
 
     <text x="36" y="320" font-family="Avenir Next, Helvetica Neue, Arial" font-size="20" font-weight="700" fill="${C.muted}">Room &amp; shelf</text>
     <rect x="36" y="334" width="290" height="62" rx="14" fill="${C.ivory}" stroke="${C.rule}" stroke-width="2.5"/>
-    <text x="60" y="374" font-family="Avenir Next, Helvetica Neue, Arial" font-size="25" font-weight="700" fill="${C.forest}">Attic</text>
+    <text x="60" y="374" font-family="Avenir Next, Helvetica Neue, Arial" font-size="25" font-weight="700" fill="${C.forest}">${LOCATION.room}</text>
     <text x="292" y="373" font-family="Avenir Next, Helvetica Neue, Arial" font-size="22" fill="${C.muted}">▾</text>
 
     <rect x="344" y="334" width="${sw - 380}" height="62" rx="14" fill="${C.ivory}" stroke="${C.rule}" stroke-width="2.5"/>
@@ -716,7 +724,7 @@ function renderScene2(lt) {
 
     <g transform="translate(${sw / 2}, 796) scale(${f(btnScale)})">
       <rect x="${-(sw - 72) / 2}" y="-34" width="${sw - 72}" height="68" rx="34" fill="${C.forest}"/>
-      <text x="0" y="10" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="27" font-weight="700" fill="${C.ivory}">Save bin to Attic</text>
+      <text x="0" y="10" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="27" font-weight="700" fill="${C.ivory}">Save bin to ${LOCATION.room}</text>
     </g>
 
     ${savedP > 0.01 ? `
@@ -724,7 +732,7 @@ function renderScene2(lt) {
       <rect x="0" y="0" width="${sw - 72}" height="92" rx="22" fill="${C.sprout}" filter="url(#warmShadow)"/>
       <circle cx="46" cy="46" r="21" fill="${C.forest}"/>
       <path d="M 37 46 l 7 7 l 13 -14" fill="none" stroke="${C.ivory}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="82" y="41" font-family="Georgia, serif" font-size="25" font-weight="700" fill="${C.forest}">Saved to Attic · West shelf</text>
+      <text x="82" y="41" font-family="Georgia, serif" font-size="25" font-weight="700" fill="${C.forest}">Saved to ${LOCATION.tag}</text>
       <text x="82" y="70" font-family="Avenir Next, Helvetica Neue, Arial" font-size="22" font-weight="600" fill="${C.forestSoft}">Christmas decor · 4 keepsakes logged</text>
     </g>` : ''}
   `
@@ -776,7 +784,9 @@ function renderScene3(lt) {
   const binRise = easeOutCubic(prog(lt, 1.25, 0.75))
 
   return `
-  <rect width="${W}" height="${H}" fill="url(#linenWall)"/>
+  <rect width="${W}" height="${H}" fill="${LOCATION.roomFill}"/>
+  ${locationArg === 'garage' ? `<g opacity="0.28" stroke="#87918b" stroke-width="5"><line x1="0" y1="470" x2="1080" y2="470"/><line x1="0" y1="520" x2="1080" y2="520"/><rect x="80" y="430" width="900" height="72" fill="#b7c0ba" stroke="none"/></g>` : ''}
+  ${locationArg === 'basement' ? `<g opacity="0.27" fill="none" stroke="#827e75" stroke-width="10"><path d="M0 520 H1080 M0 575 H1080 M850 0 V480 Q850 520 900 520 H1080"/><path d="M90 0 V210 H180 V350 H270 V500"/></g>` : ''}
   <polygon points="480,380 1080,550 1080,1500 80,1320" fill="url(#sunBeam)" opacity="0.35"/>
   <!-- Cozy wooden attic/closet shelving -->
   ${woodenShelfUnit(70, 560, 940, [865, 1345])}
@@ -800,7 +810,7 @@ function renderScene3(lt) {
           <rect x="46" y="72" width="303" height="106" rx="12" fill="${C.ivory}" stroke="${C.sand}" stroke-width="2"/>
           ${qrSvg(QR_LIGHTS, 60, 84, 82, C.forest, C.ivory)}
           <text x="156" y="110" font-family="Georgia, serif" font-size="22" font-weight="700" fill="${C.forest}">Outdoor lights</text>
-          <text x="156" y="138" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" font-weight="600" fill="${C.muted}">Garage · Shelf 2</text>
+          <text x="156" y="138" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" font-weight="600" fill="${C.muted}">${LOCATION.room} · ${LOCATION.spot}</text>
           <text x="156" y="162" font-family="Avenir Next, Helvetica Neue, Arial" font-size="14" font-weight="700" fill="${C.terra}">BX-8M4K</text>
         `,
       })}
@@ -815,7 +825,7 @@ function renderScene3(lt) {
           <rect x="46" y="72" width="303" height="106" rx="12" fill="${C.ivory}" stroke="${C.sand}" stroke-width="2"/>
           ${qrSvg(QR_WREATHS, 60, 84, 82, C.forest, C.ivory)}
           <text x="156" y="110" font-family="Georgia, serif" font-size="19.5" font-weight="700" fill="${C.forest}">Holiday wreaths</text>
-          <text x="156" y="138" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" font-weight="600" fill="${C.muted}">Attic · Shelf 1</text>
+          <text x="156" y="138" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" font-weight="600" fill="${C.muted}">${LOCATION.room} · ${LOCATION.spot}</text>
           <text x="156" y="162" font-family="Avenir Next, Helvetica Neue, Arial" font-size="14" font-weight="700" fill="${C.terra}">BX-3P9R</text>
         `,
       })}
@@ -848,7 +858,7 @@ function renderScene3(lt) {
     ${qrSvg(QR_BIN, -294, -104, 208, C.forest, '#ffffff')}
     <text x="-56" y="-48" font-family="Avenir Next, Helvetica Neue, Arial" font-size="24" font-weight="700" letter-spacing="1.5" fill="${C.terra}">BIN BX-7T2P</text>
     <text x="-56" y="10" font-family="Georgia, serif" font-size="40" font-weight="700" fill="${C.forest}">Christmas decor</text>
-    <text x="-56" y="54" font-family="Avenir Next, Helvetica Neue, Arial" font-size="25" font-weight="600" fill="${C.muted}">Attic · West shelf</text>
+    <text x="-56" y="54" font-family="Avenir Next, Helvetica Neue, Arial" font-size="25" font-weight="600" fill="${C.muted}">${LOCATION.tag}</text>
     <rect x="-56" y="76" width="186" height="36" rx="18" fill="${C.sage}"/>
     <text x="37" y="100" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="18" font-weight="700" fill="${C.forest}">4 items inside</text>
   </g>
@@ -900,7 +910,7 @@ function renderScene4(lt) {
     <rect x="36" y="274" width="160" height="46" rx="23" fill="${C.forest}"/>
     <text x="116" y="304" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="21" font-weight="700" fill="${C.ivory}">All rooms</text>
     <rect x="208" y="274" width="114" height="46" rx="23" fill="${C.ivory}" stroke="${C.rule}" stroke-width="2"/>
-    <text x="265" y="304" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="21" font-weight="600" fill="${C.muted}">Attic</text>
+    <text x="265" y="304" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="21" font-weight="600" fill="${C.muted}">${LOCATION.room}</text>
     <rect x="334" y="274" width="134" height="46" rx="23" fill="${C.ivory}" stroke="${C.rule}" stroke-width="2"/>
     <text x="401" y="304" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="21" font-weight="600" fill="${C.muted}">Garage</text>
     <rect x="480" y="274" width="130" height="46" rx="23" fill="${C.ivory}" stroke="${C.rule}" stroke-width="2"/>
@@ -935,7 +945,7 @@ function renderScene4(lt) {
       <rect x="32" y="286" width="${sw - 136}" height="68" rx="18" fill="${C.sprout}"/>
       <circle cx="68" cy="320" r="14" fill="${C.forest}"/>
       <circle cx="68" cy="320" r="5" fill="${C.sprout}"/>
-      <text x="98" y="329" font-family="Avenir Next, Helvetica Neue, Arial" font-size="27" font-weight="800" fill="${C.forest}">Attic · West shelf</text>
+      <text x="98" y="329" font-family="Avenir Next, Helvetica Neue, Arial" font-size="27" font-weight="800" fill="${C.forest}">${LOCATION.tag}</text>
 
       <rect x="32" y="374" width="${sw - 136}" height="60" rx="14" fill="${C.sage}"/>
       ${starSvg(66, 404, 15, C.gold)}
@@ -989,10 +999,10 @@ function renderScene5(lt) {
 
   // Warm daylight camera viewfinder looking at the physical bin on a sunlit oak shelf!
   const screenContent = `
-    <!-- Sunlit Attic / Closet Room seen through Phone Camera -->
-    <rect x="0" y="0" width="${sw}" height="${phoneH - 32}" fill="#efe7d5"/>
+    <!-- Location tinted storage room seen through phone camera -->
+    <rect x="0" y="0" width="${sw}" height="${phoneH - 32}" fill="${LOCATION.roomFill}"/>
     <!-- Wooden shelf inside camera view -->
-    <rect x="20" y="470" width="${sw - 40}" height="24" rx="6" fill="${C.oakLight}"/>
+    <rect x="20" y="470" width="${sw - 40}" height="24" rx="6" fill="${LOCATION.shelf}"/>
     <!-- Physical Christmas Tote sitting on shelf inside camera -->
     <g transform="translate(76, 175)">
       ${homeBinSvg(0, 0, 546, 305, {
@@ -1006,7 +1016,7 @@ function renderScene5(lt) {
             ${qrSvg(QR_BIN, -172, -55, 110, C.forest, '#ffffff')}
             <text x="-46" y="-18" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" font-weight="700" fill="${C.terra}">BIN BX-7T2P</text>
             <text x="-46" y="14" font-family="Georgia, serif" font-size="23" font-weight="700" fill="${C.forest}">Christmas decor</text>
-            <text x="-46" y="42" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" fill="${C.muted}">Attic · West shelf</text>
+            <text x="-46" y="42" font-family="Avenir Next, Helvetica Neue, Arial" font-size="16" fill="${C.muted}">${LOCATION.tag}</text>
           </g>
         `,
       })}
@@ -1025,7 +1035,7 @@ function renderScene5(lt) {
       <rect x="14" y="0" width="${sw - 28}" height="470" rx="34" fill="${C.ivory}" stroke="${C.sand}" stroke-width="2.5" filter="url(#warmShadow)"/>
       <rect x="${sw / 2 - 36}" y="16" width="72" height="7" rx="3.5" fill="${C.sand}"/>
 
-      <text x="48" y="66" font-family="Avenir Next, Helvetica Neue, Arial" font-size="20" font-weight="700" fill="${C.terra}">ATTIC · WEST SHELF</text>
+      <text x="48" y="66" font-family="Avenir Next, Helvetica Neue, Arial" font-size="20" font-weight="700" fill="${C.terra}">${LOCATION.tag.toUpperCase()}</text>
       <text x="48" y="114" font-family="Georgia, serif" font-size="38" font-weight="700" fill="${C.forest}">Christmas decor</text>
 
       ${[
@@ -1113,7 +1123,7 @@ function renderScene6(lt) {
         lidColor: C.terraWarm,
         borderColor: '#d3c9b2',
         ribbon: true,
-        tagHtml: `<rect x="48" y="60" width="139" height="66" rx="8" fill="${C.ivory}" stroke="${C.sand}" stroke-width="1.5"/><text x="117" y="90" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="${C.forest}">Christmas</text><text x="117" y="112" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="13" fill="${C.terra}">Attic · West</text>`,
+        tagHtml: `<rect x="48" y="60" width="139" height="66" rx="8" fill="${C.ivory}" stroke="${C.sand}" stroke-width="1.5"/><text x="117" y="90" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="${C.forest}">Christmas</text><text x="117" y="112" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="13" fill="${C.terra}">${LOCATION.room} · ${LOCATION.spot}</text>`,
       })}
     </g>
     <g transform="translate(690, 725)">
@@ -1121,7 +1131,7 @@ function renderScene6(lt) {
         bodyColor: C.creamBin,
         lidColor: C.gold,
         borderColor: '#cfc5ad',
-        tagHtml: `<rect x="52" y="56" width="131" height="62" rx="8" fill="${C.ivory}"/><text x="117" y="84" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="${C.forest}">Wreaths</text><text x="117" y="106" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="13" fill="${C.muted}">Attic</text>`,
+        tagHtml: `<rect x="52" y="56" width="131" height="62" rx="8" fill="${C.ivory}"/><text x="117" y="84" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="${C.forest}">Wreaths</text><text x="117" y="106" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial" font-size="13" fill="${C.muted}">${LOCATION.room}</text>`,
       })}
     </g>
   </g>
