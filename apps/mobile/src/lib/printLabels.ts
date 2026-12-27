@@ -80,7 +80,7 @@ export function pngPixelSize(mm: number, dpi: number): number {
   return Math.round((mm / 25.4) * dpi)
 }
 
-export async function printContainerLabel(container: Bin): Promise<void> {
+export async function printContainerLabel(container: Bin, codePrefix?: string): Promise<void> {
   if (!container) {
     Alert.alert('No labels to print', 'Add a container before printing labels.')
     return
@@ -90,6 +90,7 @@ export async function printContainerLabel(container: Bin): Promise<void> {
       await quickJob(
         {
           ...container,
+          codePrefix,
           color: container.colorHex,
           icon: binIcon(container),
           items: container.items.map((i) => i.name),

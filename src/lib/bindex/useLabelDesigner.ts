@@ -1,3 +1,4 @@
+import { formatCode } from './codes'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { buildJob, defaults, designs, papers, rolls, type LabelBin, type Settings } from './labels'
 type Storage = {
@@ -165,7 +166,7 @@ export function useLabelDesigner(
   const visible = bins.filter(
     (b) =>
       (!room || b.room === room) &&
-      [b.name, b.code, b.room, b.zoneLabel, ...(b.items ?? [])]
+      [b.name, formatCode(b.code, b.codePrefix), b.room, b.zoneLabel, ...(b.items ?? [])]
         .join(' ')
         .toLowerCase()
         .includes(search.trim().toLowerCase()),

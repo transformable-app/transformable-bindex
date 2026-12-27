@@ -10,6 +10,7 @@ export class MobileError extends Error {
 }
 
 export type MobileSession = {
+  codePrefix?: string
   revenuecatId?: string
   lifetimeProducts?: string[]
   id: string
@@ -76,6 +77,11 @@ export function bindex(
         body: { email, password },
       }),
     me: () => req<MobileSession>('/api/mobile/v1/me'),
+    updateCodePrefix: (id: string, codePrefix: string) =>
+      req<{ doc: { codePrefix: string } }>('/api/users/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        body: { codePrefix },
+      }),
     uploadMedia: (form: FormData) =>
       req<{ id: string; url?: string | null }>('/api/mobile/v1/media', {
         method: 'POST',

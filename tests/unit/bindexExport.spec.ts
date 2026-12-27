@@ -38,3 +38,10 @@ it('writes valid XML with text codes, literal formulas and numeric quantities', 
   expect(rows[2].children[4].textContent).toBe('A\n<B>')
   expect(rows[3].children[0].textContent).toBe('002')
 })
+
+it('uses the account prefix in both spreadsheet formats', () => {
+  const custom = [{ ...bins[0], code: '4K9M', codePrefix: 'LA' }]
+  expect(strFromU8(exportBins(custom, 'csv'))).toContain('"LA-4K9M"')
+  const files = unzipSync(exportBins(custom, 'xlsx'))
+  expect(strFromU8(files['xl/worksheets/sheet1.xml'])).toContain('LA-4K9M')
+})

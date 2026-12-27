@@ -39,7 +39,7 @@ export async function api<T>(
 export const ref = (value: string | { id: string }) =>
   typeof value === 'string' ? value : value.id
 export const homePath = (id: string) => 'mobile/v1/homes/' + id
-export type Account = { id: string; email: string; name?: string | null }
+export type Account = { id: string; email: string; name?: string | null; codePrefix?: string | null }
 export type Inventory = {
   home: Home
   rooms: Room[]

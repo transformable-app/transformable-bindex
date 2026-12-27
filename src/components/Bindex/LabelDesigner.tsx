@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useLabelDesigner } from '../../lib/bindex/useLabelDesigner'
+import { formatCode } from '../../lib/bindex/codes'
 import type { LabelBin } from '../../lib/bindex/labels'
 import { quickPrint, webOutput, storage } from './labelOutput'
 import './label-designer.css'
@@ -153,7 +154,8 @@ export function LabelDesigner({ bins, initialCode, onBack }: Props) {
                       <b>{bin.name}</b>
                       <small>
                         {bin.room}
-                        {bin.zoneLabel ? ` · ${bin.zoneLabel}` : ''}
+                        {bin.zoneLabel ? ` · ${bin.zoneLabel}` : ''} ·{' '}
+                        {formatCode(bin.code, bin.codePrefix)}
                       </small>
                     </span>
                     <span className="ld-check">{copies ? '✓' : ''}</span>

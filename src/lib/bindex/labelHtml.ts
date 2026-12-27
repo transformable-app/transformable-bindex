@@ -4,6 +4,7 @@ import { qrSvgMarkup } from './qr'
 
 export type PrintableLabelBin = {
   code: string
+  codePrefix?: string
   name: string
   room: string
   zoneLabel?: string | null
@@ -20,7 +21,7 @@ function escapeHtml(value: string): string {
 
 export function buildLabelSheetHtml(containers: PrintableLabelBin[]): string {
   const labels = containers.map((b) => {
-    const code = formatCode(b.code)
+    const code = formatCode(b.code, b.codePrefix)
     const qr = qrSvgMarkup(binLink(code), {
       size: 96,
       margin: 4,

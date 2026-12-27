@@ -3,6 +3,7 @@ import type {
   CollectionConfig,
   TextFieldSingleValidation,
 } from 'payload'
+import { isValidPrefix, normalizePrefix } from '@/lib/bindex/codes'
 import { adminOnly } from '@/access/adminOnly'
 
 import {
@@ -105,6 +106,7 @@ export const Users: CollectionConfig = {
           for (const field of Object.keys(data ?? {}))
             if (
               ![
+                'codePrefix',
                 'name',
                 'email',
                 'password',
@@ -158,6 +160,17 @@ export const Users: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'codePrefix',
+      label: 'Bindex ID prefix',
+      type: 'text',
+      defaultValue: 'BX',
+      validate: (value: string | null | undefined) =>
+        (typeof value === 'string' && isValidPrefix(value)) || 'Enter 1–6 letters or numbers.',
+      hooks: {
+        beforeChange: [({ value }) => (typeof value === 'string' ? normalizePrefix(value) : value)],
+      },
+    },
     {
       name: 'name',
       type: 'text',

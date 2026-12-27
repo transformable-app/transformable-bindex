@@ -99,6 +99,15 @@ html[data-theme='dark'] .bindex-shell {
 .bindex-mobile-banner .app-store { display: inline-flex; vertical-align: middle; margin-left: 12px; border-radius: 8px; }
 .bindex-mobile-banner .app-store img { display: block; width: 150px; height: auto; }
 .bindex-mobile-banner .app-store:focus-visible { outline: 2px solid var(--gallery-accent); outline-offset: 4px; }
+.bindex-site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; margin-top: 18px; padding: 14px 2px; border-top: 1px solid var(--gallery-border); color: var(--gallery-muted); font-size: 12px; }
+.bindex-site-footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.bindex-site-footer a { color: var(--gallery-accent); text-underline-offset: 3px; }
+.bindex-site-footer a:focus-visible { outline: 2px solid var(--gallery-accent); outline-offset: 4px; border-radius: 2px; }
+@media print { .bindex-site-footer { display: none; } }
+.bindex-prefix-setting { display: flex; flex-direction: column; gap: 7px; color: var(--gallery-ink); font-size: 13px; font-weight: 700; }
+.bindex-prefix-setting span { color: var(--gallery-muted); font-size: 12px; font-weight: 400; }
+.bindex-prefix-setting input { width: min(100%, 280px); height: 40px; box-sizing: border-box; border: 1px solid var(--gallery-border); border-radius: 7px; padding: 0 12px; background: var(--gallery-surface); color: var(--gallery-ink); font: inherit; }
+.settings-note.bindex-prefix-row { flex-wrap: wrap; align-items: flex-end; border-bottom: 1px solid var(--gallery-border); }
 @media (max-width: 600px) {
   .bindex-mobile-banner { flex-direction: column; text-align: center; }
   .bindex-mobile-banner div { display: flex; flex-direction: column; align-items: center; padding: 24px 0 0; }

@@ -28,7 +28,7 @@ import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
 import { api, ref, homePath, type Account, type Inventory } from './account'
 import { parseBinCode } from '@/lib/bindex/links'
-import { generateCode } from '@/lib/bindex/codes'
+import { formatCode, generateCode, isValidPrefix, normalizePrefix } from '@/lib/bindex/codes'
 import { PrintLabel } from './PrintLabel'
 import { LabelDesigner } from './LabelDesigner'
 import { quickPrint, hasSavedLabels } from './labelOutput'
@@ -143,6 +143,8 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
   const [snapshot, setSnapshot] = useState<Inventory | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [prefixDraft, setPrefixDraft] = useState('BX')
+  const codePrefix = user?.codePrefix || 'BX'
   const [limit, setLimit] = useState<number | null>(FREE_MAX_CONTAINERS)
   const showingSamples = !user
   const atLimit = limit !== null && bins.length >= limit
@@ -248,6 +250,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
       if (!active) return
       if (account) showInventory(next)
       setUser(account ?? null)
+      setPrefixDraft(account?.codePrefix || 'BX')
       const query = new URLSearchParams(window.location.search)
       if (!account && query.get('upgrade') === 'lifetime') setPanel('login')
       else if (!account && query.get('signup') === 'free') setPanel('signup')
@@ -338,16 +341,22 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
       bins.filter(
         (bin) =>
           (room === 'All rooms' || bin.room === room) &&
-          `${bin.name} ${bin.room} ${bin.zone} ${bin.code} ${bin.items.join(' ')}`
+          `${bin.name} ${bin.room} ${bin.zone} ${bin.code} ${formatCode(bin.code, codePrefix)} ${bin.items.join(' ')}`
             .toLowerCase()
             .includes(query.toLowerCase()),
       ),
-    [bins, room, query],
+    [bins, room, query, codePrefix],
   )
 
   function exportJSON() {
     const blob = new Blob(
-      [JSON.stringify(snapshot ?? { name: homeName, rooms, containers: bins }, null, 2)],
+      [
+        JSON.stringify(
+          { ...(snapshot ?? { name: homeName, rooms, containers: bins }), codePrefix },
+          null,
+          2,
+        ),
+      ],
       {
         type: 'application/json',
       },
@@ -362,7 +371,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         snapshot && container
           ? snapshot.items.filter((item) => ref(item.container) === container.id)
           : bin.items.map((name) => ({ name }))
-      return { ...bin, zoneLabel: bin.zone, items }
+      return { ...bin, zoneLabel: bin.zone, items, codePrefix }
     })
     const type =
       format === 'csv'
@@ -372,6 +381,20 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
       new Blob([new Uint8Array(exportBins(inventory, format))], { type }),
       'bindex-bins.' + format,
     )
+  }
+
+  function saveCodePrefix() {
+    if (!user) return
+    if (!isValidPrefix(prefixDraft)) {
+      setError('Use 1–6 letters or numbers for the bin code prefix.')
+      return
+    }
+    void save(async () => {
+      const nextPrefix = normalizePrefix(prefixDraft)
+      await api('users/' + user.id, { codePrefix: nextPrefix }, 'PATCH')
+      setUser({ ...user, codePrefix: nextPrefix })
+      setPrefixDraft(nextPrefix)
+    })
   }
 
   function download(blob: Blob, filename: string) {
@@ -661,7 +684,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                       </div>
                     </div>
                     <div className="bin-meta">
-                      <small>BX-{bin.code}</small>
+                      <small>{formatCode(bin.code, codePrefix)}</small>
                       <h3>{bin.name}</h3>
                       <p>
                         {bin.room} · {bin.zone}
@@ -772,7 +795,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 <input
                   value={scanCode}
                   onChange={(event) => setScanCode(event.target.value)}
-                  placeholder="BX-4K9M"
+                  placeholder={`${codePrefix}-4K9M`}
                 />
                 <button className="primary">
                   <Search size={17} aria-hidden="true" /> Find bin
@@ -1131,6 +1154,42 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                   </span>
                   <ChevronRight />
                 </button>
+                {user && (
+                  <div className="settings-note bindex-prefix-row">
+                    <label className="bindex-prefix-setting">
+                      Bindex ID prefix
+                      <span>
+                        Applies to all homes. Use 1–6 letters or numbers. Existing QR codes keep
+                        working.
+                      </span>
+                      <input
+                        aria-label="Bindex ID prefix"
+                        value={prefixDraft}
+                        disabled={busy}
+                        placeholder="BX"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        onChange={(event) => setPrefixDraft(event.target.value)}
+                      />
+                      <span aria-live="polite">
+                        {isValidPrefix(prefixDraft)
+                          ? formatCode('4K9M', prefixDraft)
+                          : 'Enter 1–6 letters or numbers.'}
+                      </span>
+                    </label>
+                    <button
+                      className="primary"
+                      disabled={
+                        busy ||
+                        !isValidPrefix(prefixDraft) ||
+                        normalizePrefix(prefixDraft) === codePrefix
+                      }
+                      onClick={saveCodePrefix}
+                    >
+                      <Save size={17} aria-hidden="true" /> Save prefix
+                    </button>
+                  </div>
+                )}
                 {limit !== null && (
                   <button onClick={() => window.location.assign('/pricing')}>
                     <span>Lifetime access · $19.99 introductory offer</span>
@@ -1165,7 +1224,11 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             <>
               {designing ? (
                 <LabelDesigner
-                  bins={bins.map((bin) => ({ ...bin, zoneLabel: bin.zone }))}
+                  bins={bins.map((bin) => ({
+                    ...bin,
+                    zoneLabel: bin.zone,
+                    codePrefix,
+                  }))}
                   initialCode={designerCode}
                   onBack={() => {
                     setDesigning(false)
@@ -1202,6 +1265,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                         name={bin.name}
                         room={bin.room}
                         zone={bin.zone}
+                        codePrefix={codePrefix}
                       />
                     ))}
                   </div>
@@ -1216,10 +1280,11 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 name={selected.name}
                 room={selected.room}
                 zone={selected.zone}
+                codePrefix={codePrefix}
               />
             </div>
           )}
-          <footer className="bindex-mobile-banner print-hide">
+          <aside className="bindex-mobile-banner print-hide">
             <div>
               <h2>Bindex on iPhone</h2>
               <p>Scan a bin’s QR code to see what’s inside.</p>
@@ -1253,6 +1318,16 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
               height={1304}
               unoptimized
             />
+          </aside>
+          <footer className="bindex-site-footer print-hide" aria-label="Bindex links">
+            <span>Bindex by Transformable</span>
+            <nav aria-label="Bindex information">
+              <a href="https://transformable.com/bindex">About Bindex</a>
+              <a href="https://github.com/transformable-app/transformable-bindex">GitHub</a>
+              <a href="https://github.com/transformable-app/transformable-bindex#features">
+                Features
+              </a>
+            </nav>
           </footer>
         </section>
       </div>
@@ -1270,7 +1345,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                 <span>{selected.icon}</span>
               </div>
             </div>
-            <small className="code">BX-{selected.code}</small>
+            <small className="code">{formatCode(selected.code, codePrefix)}</small>
             <h2>{selected.name}</h2>
             {activeBin && (
               <form
@@ -1404,7 +1479,12 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             <button
               className="primary wide"
               onClick={() => {
-                if (hasSavedLabels()) void quickPrint({ ...selected, zoneLabel: selected.zone })
+                if (hasSavedLabels())
+                  void quickPrint({
+                    ...selected,
+                    zoneLabel: selected.zone,
+                    codePrefix,
+                  })
                 else window.print()
               }}
             >

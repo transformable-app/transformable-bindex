@@ -1,6 +1,6 @@
 import { isChecklistEmoji } from '@web/lib/bindex/emoji'
 import { exportBins } from '@web/lib/bindex/binExport'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Constants from 'expo-constants'
 import {
   Alert,
@@ -40,6 +40,8 @@ import { useServer } from '@/config/ServerProvider'
 import { useSession } from '@/auth/AuthProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { binIcon } from '@/lib/binIcon'
+import { formatCode, isValidPrefix, normalizePrefix } from '@web/lib/bindex/codes'
+import { parseBinCode } from '@web/lib/bindex/links'
 
 export function BindexScreen({
   page,
@@ -98,7 +100,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
   } = useInventory()
   const { colors } = useTheme()
   const { origin } = useServer()
-  const { signOut, isDemoMode, token, session } = useSession()
+  const { signOut, isDemoMode, token, session, updateCodePrefix } = useSession()
   const [listTitle, setListTitle] = useState('')
   const [listBins, setListBins] = useState<string[]>([])
   const [customItems, setCustomItems] = useState('')
@@ -127,6 +129,31 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
   const [roomBusy, setRoomBusy] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
   const [deletingAccount, setDeletingAccount] = useState(false)
+  const [prefixDraft, setPrefixDraft] = useState(session?.codePrefix ?? 'BX')
+  const [savingPrefix, setSavingPrefix] = useState(false)
+  useEffect(() => setPrefixDraft(session?.codePrefix ?? 'BX'), [session?.codePrefix])
+  const codePrefix = normalizePrefix(session?.codePrefix ?? 'BX') || 'BX'
+  const saveCodePrefix = async () => {
+    if (savingPrefix) return
+    const normalized = normalizePrefix(prefixDraft)
+    if (!isValidPrefix(prefixDraft)) {
+      Alert.alert('Invalid code prefix', 'Use 1 to 6 letters or numbers.')
+      return
+    }
+    setSavingPrefix(true)
+    try {
+      await updateCodePrefix(normalized)
+      setPrefixDraft(normalized)
+      Alert.alert('Code prefix saved', `Your bin codes will use ${normalized}- across all homes.`)
+    } catch (error) {
+      Alert.alert(
+        'Could not save code prefix',
+        error instanceof Error ? error.message : 'Try again.',
+      )
+    } finally {
+      setSavingPrefix(false)
+    }
+  }
 
   const deleteAccount = () => {
     if (isDemoMode || !token || !origin) return
@@ -189,7 +216,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
         return
       }
       const uri = dir + 'bindex-inventory.json'
-      await FileSystem.writeAsStringAsync(uri, JSON.stringify(data, null, 2))
+      await FileSystem.writeAsStringAsync(uri, JSON.stringify({ ...data, codePrefix }, null, 2))
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, {
           mimeType: 'application/json',
@@ -209,7 +236,13 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
       ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       : 'text/csv'
     try {
-      const bytes = exportBins(data.containers, format)
+      const bytes = exportBins(
+        data.containers.map((bin) => ({
+          ...bin,
+          codePrefix,
+        })),
+        format,
+      )
       const filename = `bindex-bins-${Date.now()}.${extension}`
       const file = new File(Paths.cache, filename)
       file.write(bytes)
@@ -628,7 +661,7 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
                 .filter(
                   (b) =>
                     (filter === 'All rooms' || b.room === filter) &&
-                    `${b.name} ${b.room} ${b.code} ${b.items.map((i) => i.name)}`
+                    `${b.name} ${b.room} ${formatCode(b.code, codePrefix)} ${b.items.map((i) => i.name)}`
                       .toLowerCase()
                       .includes(query.toLowerCase()),
                 )
@@ -643,7 +676,9 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
                     <View style={[s.art, { backgroundColor: bin.colorHex }]}>
                       <Text style={s.emoji}>{binIcon(bin)}</Text>
                     </View>
-                    <Text style={[s.code, { color: colors.dim }]}>BX-{bin.code}</Text>
+                    <Text style={[s.code, { color: colors.dim }]}>
+                      {formatCode(bin.code, codePrefix)}
+                    </Text>
                     <Text style={[s.binTitle, { color: colors.ink }]}>{bin.name}</Text>
                     <Text style={{ color: colors.dim }}>
                       {bin.room} · {bin.zoneLabel}
@@ -707,11 +742,9 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
             <Text style={{ color: colors.dim, marginBottom: 16 }}>
               Camera scanning will be available on device. Enter the printed label code.
             </Text>
-            {field(code, setCode, 'BX-4K9M')}
+            {field(code, setCode, `${codePrefix}-4K9M`)}
             {button(Search, 'Find bin', () => {
-              const target = data.containers.find(
-                (b) => b.code === code.toUpperCase().replace(/^BX-/, '').trim(),
-              )
+              const target = data.containers.find((b) => b.code === parseBinCode(code))
               target
                 ? router.push({ pathname: '/container/[id]', params: { id: target.id } })
                 : Alert.alert('No bin found', 'Check the label code and try again.')
@@ -1063,6 +1096,41 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
         {page === 'settings' && (
           <>
             <LifetimeActions settings />
+            {!isDemoMode && session && (
+              <>
+                <Text style={{ color: colors.ink, fontWeight: '800', marginTop: 18 }}>
+                  Bindex ID prefix
+                </Text>
+                <Text style={{ color: colors.dim, marginVertical: 6 }}>
+                  Use 1–6 letters or numbers across all homes. Existing QR codes keep working.
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <TextInput
+                    value={prefixDraft}
+                    onChangeText={setPrefixDraft}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    accessibilityLabel="Bindex ID prefix"
+                    editable={!savingPrefix}
+                    placeholder="BX"
+                    placeholderTextColor={colors.dim}
+                    style={{
+                      flex: 1,
+                      borderWidth: 1,
+                      borderColor: colors.rule,
+                      borderRadius: 12,
+                      padding: 12,
+                      color: colors.ink,
+                    }}
+                  />
+                  {button(
+                    Save,
+                    savingPrefix ? 'Saving…' : 'Save prefix',
+                    () => void saveCodePrefix(),
+                  )}
+                </View>
+              </>
+            )}
             {button(Printer, 'Print QR labels', () => router.push('/labels'))}
             {button(Download, 'Export inventory JSON', () => void exportData())}
             {button(Download, 'Export bins (CSV)', () => void exportBinsFile('csv'))}

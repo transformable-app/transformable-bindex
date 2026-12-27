@@ -73,7 +73,7 @@ export default function SignInScreen() {
       await auth.signIn(email.trim().toLowerCase(), password)
       router.replace(
         destination
-          ? { pathname: '/bin/[code]', params: { code: `BX-${destination}` } }
+          ? { pathname: '/bin/[code]', params: { code: destination } }
           : '/(tabs)',
       )
     } catch (cause) {

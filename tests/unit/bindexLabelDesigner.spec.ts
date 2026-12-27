@@ -137,3 +137,9 @@ describe('Label designer', () => {
     expect(result.current.profiles).toEqual([])
   })
 })
+
+it('prints the account prefix in both the label text and its QR code', () => {
+  const job = buildJob([{ ...bin, codePrefix: 'LA' }], defaults, copies)
+  expect(job.labels[0]).toContain('LA-4K9M')
+  expect(job.labels[0]).toContain(qrSvgPath(binLink('LA-4K9M'), 4).path)
+})

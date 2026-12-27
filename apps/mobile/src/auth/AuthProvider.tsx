@@ -40,6 +40,7 @@ type AuthContextValue = {
   enterDemoMode: () => Promise<void>
   exitDemoMode: () => Promise<void>
   refresh: () => Promise<void>
+  updateCodePrefix: (prefix: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -195,6 +196,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
   }, [origin, token, signOut])
 
+  const updateCodePrefix = useCallback(
+    async (prefix: string) => {
+      if (!origin || !token || !session) throw new Error('Sign in to update your code prefix.')
+      const generation = sessionGeneration()
+      const client = createApiClient(origin, async () => token)
+      const { doc } = await client.updateCodePrefix(session.id, prefix)
+      if (generation !== sessionGeneration()) return
+      if (doc.codePrefix !== prefix) throw new Error('Could not save the Bindex ID prefix.')
+      const nextSession = { ...session, codePrefix: doc.codePrefix }
+      await cacheStorage.set(cacheKeys.session(origin), nextSession).catch(() => {})
+      if (generation === sessionGeneration()) setSession(nextSession)
+    },
+    [origin, token, session],
+  )
+
   const value = useMemo(
     () => ({
       session,
@@ -207,6 +223,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       enterDemoMode,
       exitDemoMode,
       refresh,
+      updateCodePrefix,
     }),
     [
       session,
@@ -219,6 +236,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       enterDemoMode,
       exitDemoMode,
       refresh,
+      updateCodePrefix,
     ],
   )
 

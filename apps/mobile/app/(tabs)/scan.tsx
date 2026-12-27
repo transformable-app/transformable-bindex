@@ -14,9 +14,11 @@ import { CameraView, useCameraPermissions } from 'expo-camera'
 import { router, useFocusEffect } from 'expo-router'
 import { useInventory } from '@/lib/InventoryContext'
 import { useTheme } from '@/theme/ThemeProvider'
+import { useSession } from '@/auth/AuthProvider'
 
 export default function Scan() {
   const { data } = useInventory()
+  const { session } = useSession()
   const { colors } = useTheme()
   const [permission, requestPermission] = useCameraPermissions()
   const [manual, setManual] = useState('')
@@ -80,14 +82,14 @@ export default function Scan() {
       scanned.current = true
       Alert.alert(
         'Invalid label',
-        'Scan a Bindex QR code or enter BX- followed by four characters.',
+        'Scan a Bindex QR code or enter a prefix followed by four characters.',
       )
       return
     }
     const bin = data.containers.find((x) => x.code === code)
     scanned.current = true
     if (bin) router.push({ pathname: '/container/[id]', params: { id: bin.id } })
-    else Alert.alert('No bin found', `No container matches BX-${code}`)
+    else Alert.alert('No bin found', `No container matches ${session?.codePrefix ?? 'BX'}-${code}`)
   }
 
   return (
@@ -140,7 +142,14 @@ export default function Scan() {
               accessibilityRole="button"
               accessibilityLabel="Close camera"
               onPress={closeCamera}
-              style={{ alignSelf: 'flex-end', paddingHorizontal: 18, paddingVertical: 11, backgroundColor: colors.surface, borderRadius: 9, marginBottom: 12 }}
+              style={{
+                alignSelf: 'flex-end',
+                paddingHorizontal: 18,
+                paddingVertical: 11,
+                backgroundColor: colors.surface,
+                borderRadius: 9,
+                marginBottom: 12,
+              }}
             >
               <Text style={{ color: colors.ink, fontWeight: '700' }}>Close</Text>
             </TouchableOpacity>
@@ -161,7 +170,7 @@ export default function Scan() {
         <TextInput
           value={manual}
           onChangeText={setManual}
-          placeholder="BX-4K9M"
+          placeholder={`${session?.codePrefix ?? 'BX'}-4K9M`}
           placeholderTextColor={colors.dim}
           style={{
             padding: 13,

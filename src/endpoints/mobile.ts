@@ -47,6 +47,7 @@ async function handle(req: PayloadRequest, action: string) {
     return json({
       id: user.id,
       email: user.email,
+      codePrefix: user.codePrefix || 'BX',
       revenuecatId: user.revenuecatId?.trim() || String(user.id),
       lifetimeProducts: allowedLifetimeProductIds(),
       name: userDoc.name ?? null,

@@ -4,6 +4,7 @@ import { qrSvgPath } from './qr'
 
 export type LabelBin = {
   code: string
+  codePrefix?: string
   name: string
   room: string
   zoneLabel?: string | null
@@ -160,6 +161,7 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
     privateLabel = d === 'Privacy' || d === 'QR only'
   const color = s.mono ? '#000000' : /^#[a-f0-9]{6}$/i.test(b.color ?? '') ? b.color! : '#17604b'
   const pad = Math.min(w, h) * 0.055
+  const labelCode = formatCode(b.code, b.codePrefix)
   const lines: [string, number][] = []
   let locationIndex = -1
   if (!privateLabel) {
@@ -187,12 +189,12 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
     }
     if (d === 'Moving' && s.fragile) lines.push(['FRAGILE', 1])
   }
-  if (s.code) lines.push([formatCode(b.code), 0.85])
+  if (s.code) lines.push([labelCode, 0.85])
   const rows = lines.filter(([v]) => v)
   const vertical = h > w || s.qr === 'Top' || (privateLabel && w / h < 1.4)
   const W = w - 2 * pad,
     H = h - 2 * pad
-  const { path, viewBoxSize } = qrSvgPath(binLink(b.code), 4)
+  const { path, viewBoxSize } = qrSvgPath(binLink(labelCode), 4)
   const dot = 25.4 / Number(s.dpi)
   const limit = Math.min(
     W,
@@ -232,7 +234,7 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
     const target = font * weight
     const size = Math.min(
       target,
-      Math.max(line === formatCode(b.code) ? 0 : Math.min(target * 0.66, 4), tw / units),
+      Math.max(line === labelCode ? 0 : Math.min(target * 0.66, 4), tw / units),
     )
     let str = line
     if (units * size > tw + 0.001) {

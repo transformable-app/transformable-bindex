@@ -322,7 +322,10 @@ export const Containers: CollectionConfig = {
         }
         if (operation === 'create' && !next.code) next.code = generateCode()
         if (typeof next.code === 'string')
-          next.code = next.code.trim().toUpperCase().replace(/^BX-/, '')
+          next.code = next.code
+            .trim()
+            .toUpperCase()
+            .replace(/^[A-Z0-9]{1,6}-(?=[A-Z0-9]{4}$)/, '')
         if (operation === 'update') next.revision = Number(originalDoc?.revision ?? 0) + 1
         return next
       },

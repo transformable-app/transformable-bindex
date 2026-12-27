@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formatCode, isValidPrefix, normalizePrefix } from '../../src/lib/bindex/codes'
 import { binLink, parseBinCode } from '../../src/lib/bindex/links'
 import { appleAssociation, androidAssociation } from '../../src/lib/bindex/associations'
 import { buildLabelSheetHtml } from '../../src/lib/bindex/labelHtml'
@@ -10,6 +11,24 @@ describe('Bindex QR links', () => {
     expect(binLink('4k9m')).toBe(link)
     for (const input of [link, link + '/', 'BX-4K9M', '4k9m', 'bindex://bin/BX-4K9M'])
       expect(parseBinCode(input)).toBe('4K9M')
+  })
+  it('keeps old labels readable after an account prefix change', () => {
+    expect(normalizePrefix(' la- ')).toBe('LA')
+    expect(formatCode('4k9m', 'la-')).toBe('LA-4K9M')
+    for (const prefix of ['BX', 'LA', 'A', 'HOME12']) {
+      const id = prefix + '-4K9M'
+      const url = 'https://bindex.formable.app/bin/' + id
+      expect(binLink(id)).toBe(url)
+      for (const value of [id, url, 'bindex://bin/' + id]) expect(parseBinCode(value)).toBe('4K9M')
+      const html = buildLabelSheetHtml([
+        { code: '4K9M', codePrefix: prefix, name: 'Tools', room: 'Garage' },
+      ])
+      expect(html).toContain(url)
+    }
+    for (const invalid of ['', '-', 'A B', 'LA--', 'TOOLONG', '<A>']) {
+      expect(isValidPrefix(invalid)).toBe(false)
+      expect(parseBinCode(invalid + '-4K9M')).toBeNull()
+    }
   })
   it('rejects malformed codes, foreign links and unexpected paths', () => {
     for (const input of [

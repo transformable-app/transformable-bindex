@@ -1,7 +1,9 @@
+import { formatCode } from './codes'
 import { strToU8, zipSync } from 'fflate'
 
 type ExportBin = {
   code: string
+  codePrefix?: string
   name: string
   room: string
   zoneLabel: string
@@ -12,7 +14,12 @@ type Row = (string | number)[]
 export function exportBins(bins: ExportBin[], format: 'csv' | 'xlsx'): Uint8Array {
   const rows: Row[] = [['Bin code', 'Bin name', 'Room', 'Zone', 'Item', 'Quantity']]
   for (const bin of bins) {
-    const fields = [bin.code, bin.name, bin.room, bin.zoneLabel]
+    const fields = [
+      bin.codePrefix ? formatCode(bin.code, bin.codePrefix) : bin.code,
+      bin.name,
+      bin.room,
+      bin.zoneLabel,
+    ]
     if (!bin.items.length) rows.push([...fields, '', ''])
     for (const item of bin.items) rows.push([...fields, item.name, item.quantity ?? 1])
   }

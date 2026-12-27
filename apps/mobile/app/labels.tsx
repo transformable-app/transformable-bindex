@@ -1,3 +1,4 @@
+import { formatCode } from '@web/lib/bindex/codes'
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Printer, Share2 } from 'lucide-react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { LabelBin } from '@web/lib/bindex/labels'
@@ -17,6 +18,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import Svg, { SvgXml } from 'react-native-svg'
 import { binIcon } from '@/lib/binIcon'
 import { useInventory } from '@/lib/InventoryContext'
+import { useSession } from '@/auth/AuthProvider'
 import { pngPixelSize, printLabelJob, sharePngPages, sharePdf } from '@/lib/printLabels'
 import { useTheme } from '@/theme/ThemeProvider'
 
@@ -61,12 +63,14 @@ function RasterPage({
 
 export default function Labels() {
   const { data } = useInventory()
+  const { session } = useSession()
   const { colors } = useTheme()
   const { code } = useLocalSearchParams<{ code?: string }>()
   const bins = useMemo<LabelBin[]>(
     () =>
       data.containers.map((bin) => ({
         code: bin.code,
+        codePrefix: session?.codePrefix ?? 'BX',
         name: bin.name,
         room: bin.room,
         zoneLabel: bin.zoneLabel || undefined,
@@ -75,7 +79,7 @@ export default function Labels() {
         color: bin.colorHex,
         items: bin.items.map((item) => item.name),
       })),
-    [data.containers],
+    [data.containers, session?.codePrefix],
   )
   const designer = useLabelDesigner(bins, typeof code === 'string' ? code : undefined, AsyncStorage)
   const { patch, controls, selection, profiles, save, load, remove, job, error, ready } = designer
@@ -351,7 +355,8 @@ export default function Labels() {
                   </Text>
                   <Text numberOfLines={1} style={{ color: muted, fontSize: 12 }}>
                     {bin.room}
-                    {bin.zoneLabel ? ` · ${bin.zoneLabel}` : ''} · {bin.code}
+                    {bin.zoneLabel ? ` · ${bin.zoneLabel}` : ''} ·{' '}
+                    {formatCode(bin.code, bin.codePrefix)}
                   </Text>
                 </View>
                 <TouchableOpacity

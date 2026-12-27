@@ -16,8 +16,11 @@ import { printContainerLabel } from '@/lib/printLabels'
 import { useTheme } from '@/theme/ThemeProvider'
 import { isBinEmoji } from '@web/lib/bindex/emoji'
 import { binIcon } from '@/lib/binIcon'
+import { formatCode } from '@web/lib/bindex/codes'
+import { useSession } from '@/auth/AuthProvider'
 
 export default function ContainerDetail() {
+  const { session } = useSession()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data, addItem, removeItem, updateBin, deleteBin } = useInventory()
   const { colors } = useTheme()
@@ -70,7 +73,9 @@ export default function ContainerDetail() {
         >
           <Text style={{ fontSize: 64, color: 'white' }}>{binIcon(bin)}</Text>
         </View>
-        <Text style={{ color: colors.dim, fontFamily: 'monospace' }}>BX-{bin.code}</Text>
+        <Text style={{ color: colors.dim, fontFamily: 'monospace' }}>
+          {formatCode(bin.code, session?.codePrefix)}
+        </Text>
         <Text style={{ color: colors.ink, fontSize: 28, fontWeight: '700', marginVertical: 5 }}>
           {bin.name}
         </Text>
@@ -117,9 +122,18 @@ export default function ContainerDetail() {
                 borderTopRightRadius: 20,
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
                 <Text style={{ fontSize: 18, color: colors.ink }}>Choose bin emoji</Text>
-                <TouchableOpacity accessibilityRole="button" onPress={() => setEmojiPickerOpen(false)}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => setEmojiPickerOpen(false)}
+                >
                   <Text style={{ padding: 10, color: colors.accent }}>Done</Text>
                 </TouchableOpacity>
               </View>
@@ -354,7 +368,7 @@ export default function ContainerDetail() {
           </View>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => void printContainerLabel(bin)}
+          onPress={() => void printContainerLabel(bin, session?.codePrefix)}
           style={{
             padding: 14,
             marginTop: 12,

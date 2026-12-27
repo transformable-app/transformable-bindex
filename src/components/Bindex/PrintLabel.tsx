@@ -10,6 +10,7 @@ export type PrintLabelProps = {
   name: string
   room: string
   zone?: string
+  codePrefix?: string
 }
 
 export function QrCodeSvg({ value, className }: { value: string; className?: string }) {
@@ -28,12 +29,12 @@ export function QrCodeSvg({ value, className }: { value: string; className?: str
   )
 }
 
-export function PrintLabel({ code, name, room, zone }: PrintLabelProps) {
-  const labelCode = formatCode(code)
+export function PrintLabel({ code, name, room, zone, codePrefix }: PrintLabelProps) {
+  const labelCode = formatCode(code, codePrefix)
   const location = zone ? `${room} · ${zone}` : room
   return (
     <div className="print-label">
-      <QrCodeSvg value={binLink(code)} className="label-qr" />
+      <QrCodeSvg value={binLink(labelCode)} className="label-qr" />
       <div>
         <b>{labelCode}</b>
         <h3>{name}</h3>

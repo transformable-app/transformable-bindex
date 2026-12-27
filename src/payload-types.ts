@@ -274,6 +274,7 @@ export interface Home {
  */
 export interface User {
   id: string;
+  codePrefix?: string | null;
   name?: string | null;
   /**
    * Assign one or more roles to this user.
@@ -8686,6 +8687,7 @@ export interface RolesSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  codePrefix?: T;
   name?: T;
   roles?: T;
   revenuecatId?: T;
