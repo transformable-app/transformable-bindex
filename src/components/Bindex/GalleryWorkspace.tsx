@@ -1320,7 +1320,10 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
             />
           </aside>
           <footer className="bindex-site-footer print-hide" aria-label="Bindex links">
-            <span>Bindex by Transformable</span>
+            <span>
+              Bindex: Home Inventory by{' '}
+              <a href="https://transformable.app">transformable.app</a>
+            </span>
             <nav aria-label="Bindex information">
               <a href="https://transformable.com/bindex">About Bindex</a>
               <a href="https://github.com/transformable-app/transformable-bindex">GitHub</a>
