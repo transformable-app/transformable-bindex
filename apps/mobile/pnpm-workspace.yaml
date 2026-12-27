@@ -1,9 +1,12 @@
 overrides:
+  'react-native-svg>css-select': '7.0.0'
+  'minimatch@9': '11.0.28'
   image-size: '2.0.3'
   postcss: '8.5.34'
-  # Expo prebuild pipes the template into tar.extract(), which requires tar 7.
-  '@expo/cli>tar': '7.5.24'
+  # The @expo/cli patch adapts Node streams to tar 8's Web Streams API.
+  '@expo/cli>tar': '8.2.2'
 
 patchedDependencies:
   # Metro 0.82 uses the old callable image-size API for buffers and paths.
   metro@0.82.5: patches/metro@0.82.5.patch
+  '@expo/cli@0.24.24': patches/@expo__cli@0.24.24.patch

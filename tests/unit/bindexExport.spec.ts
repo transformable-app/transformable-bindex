@@ -36,7 +36,15 @@ it('writes valid XML with text codes, literal formulas and numeric quantities', 
   ])
   expect(rows[1].querySelector('v')?.textContent).toBe('3')
   expect(rows[2].children[4].textContent).toBe('A\n<B>')
-  expect(rows[3].children[0].textContent).toBe('002')
+  expect(rows[2].children[5].querySelector('v')?.textContent).toBe('1')
+  expect([...rows[3].children].map((cell) => cell.textContent)).toEqual([
+    '002',
+    bin.name,
+    bin.room,
+    bin.zoneLabel,
+    '',
+    '',
+  ])
 })
 
 it('uses the account prefix in both spreadsheet formats', () => {
@@ -45,3 +53,11 @@ it('uses the account prefix in both spreadsheet formats', () => {
   const files = unzipSync(exportBins(custom, 'xlsx'))
   expect(strFromU8(files['xl/worksheets/sheet1.xml'])).toContain('LA-4K9M')
 })
+
+it.each([' +1', '-1', '@SUM(A1)', '\tvalue', '\rvalue', '\nvalue'])(
+  'protects formula-like CSV fields %j in both bin and item names',
+  (name) => {
+    const csv = strFromU8(exportBins([{ ...bin, name, items: [{ name, quantity: 0 }] }], 'csv'))
+    expect(csv).toContain(`"001","'${name}","A & B","📦","'${name}",0\r\n`)
+  },
+)

@@ -1,11 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { formatCode, isValidPrefix, normalizePrefix } from '../../src/lib/bindex/codes'
+import {
+  formatCode,
+  generateCode,
+  isValidPrefix,
+  normalizePrefix,
+} from '../../src/lib/bindex/codes'
 import { binLink, parseBinCode } from '../../src/lib/bindex/links'
 import { appleAssociation, androidAssociation } from '../../src/lib/bindex/associations'
 import { buildLabelSheetHtml } from '../../src/lib/bindex/labelHtml'
 import { qrSvgPath } from '../../src/lib/bindex/qr'
 
 describe('Bindex QR links', () => {
+  it('round trips generated stored codes through formatted labels and canonical links', () => {
+    // Exercise both ends of the generator alphabet and the normal production flow:
+    // stored code -> account-prefixed label -> printable HTTPS link -> route code.
+    for (const random of [() => 0, () => 0.999999]) {
+      const storedCode = generateCode(random)
+      expect(storedCode).toMatch(/^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$/)
+
+      const label = formatCode(storedCode, ' la- ')
+      expect(label).toBe(`LA-${storedCode}`)
+      const link = binLink(label)
+      expect(link).toBe(`https://bindex.formable.app/bin/${label}`)
+      expect(parseBinCode(link)).toBe(storedCode)
+      expect(parseBinCode(label)).toBe(storedCode)
+      expect(parseBinCode(`bindex://bin/${label}`)).toBe(storedCode)
+    }
+  })
+
   it('uses one canonical HTTPS URL and parses supported label formats', () => {
     const link = 'https://bindex.formable.app/bin/BX-4K9M'
     expect(binLink('4k9m')).toBe(link)
@@ -33,6 +55,8 @@ describe('Bindex QR links', () => {
   it('rejects malformed codes, foreign links and unexpected paths', () => {
     for (const input of [
       'arbitrary4K9M',
+      'bindex://other/LA-4K9M',
+      'https://bindex.formable.app/bin/LA-4K9M#fragment',
       'BX-12345',
       '',
       'https://evil.test/bin/BX-4K9M',

@@ -1,0 +1,26 @@
+diff --git a/build/src/utils/npm.js b/build/src/utils/npm.js
+index 6cf7b41..b4a2f76 100644
+--- a/build/src/utils/npm.js
++++ b/build/src/utils/npm.js
+@@ -180,11 +180,15 @@ async function extractNpmTarballAsync(stream, props) {
+     transformStream.on('data', (chunk)=>{
+         hash.update(chunk);
+     });
+-    await pipeline(stream, transformStream, (0, _tar().extract)({
+-        cwd,
+-        filter,
+-        onentry: (0, _createFileTransform.createEntryResolver)(name),
+-        strip: strip ?? 1
+-    }, fileList));
++    await Promise.all([
++        pipeline(stream, transformStream),
++        (0, _tar().extract)({
++            input: _stream().Readable.toWeb(transformStream),
++            cwd,
++            filter,
++            onentry: (0, _createFileTransform.createEntryResolver)(name),
++            strip: strip ?? 1
++        }, fileList)
++    ]);
+     return hash.digest('hex');
+ }

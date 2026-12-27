@@ -1,6 +1,7 @@
 import { isBinEmoji, isChecklistEmoji } from '@/lib/bindex/emoji'
 import { starterEndpoint } from './bindexStarter'
 import type { Endpoint } from 'payload'
+import { parseBinCode } from '@/lib/bindex/links'
 import { normalizeCode } from '@/lib/bindex/codes'
 import { mediaArchive } from './mediaArchiveZip'
 
@@ -518,8 +519,8 @@ export const bindexEndpoints: Endpoint[] = [
           { error: { code: 'UNAUTHORIZED', message: 'Sign in required.' } },
           { status: 401 },
         )
-      const code = normalizeCode(String(req.routeParams?.code ?? ''))
-      if (code.length !== 4)
+      const code = parseBinCode(String(req.routeParams?.code ?? ''))
+      if (!code)
         return Response.json(
           { error: { code: 'INVALID_CODE', message: 'Enter a valid four character bin code.' } },
           { status: 400 },

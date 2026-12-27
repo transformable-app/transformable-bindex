@@ -79,16 +79,54 @@ it('scopes every cascading delete by both owner and home', async () => {
   }
 })
 
-it('rejects cross-home item links and direct reassignment', async () => {
-  const validate = Items.hooks!.beforeValidate![1]
-  const req = { payload: { count: vi.fn().mockResolvedValue({ totalDocs: 0 }) } }
+const validateItem = Items.hooks!.beforeValidate![1]
+
+it.each([{ home: 'b' }, { user: 'other' }])('rejects direct reassignment of %o', async (data) => {
   const originalDoc = { home: 'a', user: 'owner' }
-  for (const data of [{ container: 'foreign' }, { home: 'b' }]) {
-    await expect(validate({ req, collection: Items, originalDoc, data } as never)).rejects.toThrow()
-  }
-  expect(req.payload.count).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: { id: { in: ['foreign'] }, home: { equals: 'a' }, user: { equals: 'owner' } },
-    }),
+  await expect(
+    validateItem({ req: {}, collection: Items, originalDoc, operation: 'update', data } as never),
+  ).rejects.toThrow('Inventory must stay in its original home.')
+})
+
+it('accepts only containers belonging to the same owner and home', async () => {
+  const count = vi
+    .fn()
+    .mockResolvedValueOnce({ totalDocs: 0 })
+    .mockResolvedValueOnce({ totalDocs: 1 })
+  const req = { payload: { count } }
+  const originalDoc = { home: { id: 'a' }, user: { id: 'owner' } }
+  const update = (container: string) =>
+    validateItem({
+      req,
+      collection: Items,
+      originalDoc,
+      operation: 'update',
+      data: { container },
+    } as never)
+
+  await expect(update('foreign')).rejects.toThrow('Choose inventory from this home.')
+  expect(count).toHaveBeenCalledWith({
+    collection: 'containers',
+    req,
+    where: { id: { in: ['foreign'] }, home: { equals: 'a' }, user: { equals: 'owner' } },
+  })
+  await expect(update('local')).resolves.toEqual({ container: 'local' })
+})
+
+it('checks home ownership before creating an item', async () => {
+  const findByID = vi
+    .fn()
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ user: 'other' })
+    .mockResolvedValueOnce({ user: { id: 'owner' } })
+  const req = { payload: { findByID } }
+  const data = { home: 'a', user: 'owner' }
+  const create = () => validateItem({ req, collection: Items, operation: 'create', data } as never)
+
+  await expect(create()).rejects.toThrow('Invalid home.')
+  await expect(create()).rejects.toThrow('Invalid home.')
+  await expect(create()).resolves.toEqual(data)
+  expect(findByID).toHaveBeenCalledWith(
+    expect.objectContaining({ collection: 'homes', id: 'a', req }),
   )
 })
