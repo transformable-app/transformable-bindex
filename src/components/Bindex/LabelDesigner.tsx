@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useLabelDesigner } from '../../lib/bindex/useLabelDesigner'
 import { formatCode } from '../../lib/bindex/codes'
-import type { LabelBin } from '../../lib/bindex/labels'
+import { airPrintPresets, type LabelBin } from '../../lib/bindex/labels'
 import { quickPrint, webOutput, storage } from './labelOutput'
 import './label-designer.css'
 
@@ -296,6 +296,26 @@ export function LabelDesigner({ bins, initialCode, onBack }: Props) {
                           )}
                         </label>
                       ))}
+                      {group === 'Paper' && (
+                        <div>
+                          <p>AirPrint paper shortcuts</p>
+                          <div className="ld-bulk-actions" aria-label="AirPrint paper shortcuts">
+                            {airPrintPresets.map((preset) => (
+                              <button
+                                type="button"
+                                key={preset.name}
+                                onClick={() => designer.patch('paper', preset.paper)}
+                              >
+                                {preset.name} · {preset.size}
+                              </button>
+                            ))}
+                          </div>
+                          <small>
+                            On Apple devices, choose your printer and matching stock in the system
+                            print dialog.
+                          </small>
+                        </div>
+                      )}
                     </fieldset>
                   ))}
               </div>

@@ -1,6 +1,6 @@
 import type { Bin } from './InventoryContext'
 import { binIcon } from './binIcon'
-import { Alert } from 'react-native'
+import { Alert, Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as FileSystem from 'expo-file-system'
 import * as Print from 'expo-print'
@@ -47,9 +47,23 @@ export async function printLabelJob(job: LabelJob): Promise<void> {
   }
   try {
     const { uri } = await createPdf(job)
-    await Print.printAsync({ uri })
-  } catch {
-    Alert.alert('Print unavailable', 'Could not create the label sheet.')
+    await Print.printAsync({
+      uri,
+      ...(Platform.OS === 'ios' && {
+        orientation:
+          job.width > job.height ? Print.Orientation.landscape : Print.Orientation.portrait,
+      }),
+    })
+  } catch (error) {
+    // Expo rejects with PrintIncompleteException when the iOS sheet is dismissed.
+    if (
+      Platform.OS === 'ios' &&
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 'ERR_PRINT_INCOMPLETE'
+    )
+      return
+    Alert.alert('Print unavailable', 'Check your printer and loaded paper, then try again.')
   }
 }
 

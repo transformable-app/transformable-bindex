@@ -55,6 +55,7 @@ export const defaults = {
 }
 export type Settings = typeof defaults
 export const rolls: Record<string, number[]> = {
+  '1 × 3.5 in': [25.4, 88.9],
   '2 × 1 in': [50.8, 25.4],
   '2 × 2 in': [50.8, 50.8],
   '3 × 2 in': [76.2, 50.8],
@@ -64,6 +65,12 @@ export const rolls: Record<string, number[]> = {
   '29 mm roll': [29, 80],
   '62 mm roll': [62, 100],
 }
+export const airPrintPresets = [
+  { name: 'Simulated Label Printer', paper: '1 × 3.5 in', size: '1 × 3.5 in' },
+  { name: 'Brother QL-810W / QL-820NWB', paper: '62 mm roll', size: '62 × 100 mm' },
+  { name: 'Brother QL-1110NWB / Rollo Wireless', paper: '4 × 6 in', size: '4 × 6 in' },
+] as const
+
 // columns, rows, sticker width, height and horizontal pitch in inches
 const stock: Record<string, number[]> = {
   'Avery 5160': [3, 10, 2.625, 1, 2.75],
@@ -211,8 +218,7 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
   const q = modules * dot * viewBoxSize
   const right = s.qr === 'Right'
   const x = vertical || !rows.length ? (w - q) / 2 : right ? w - pad - q : pad
-  const y = vertical && rows.length ? pad : (h - q) / 2
-  let out = `<path transform="translate(${x} ${y}) scale(${modules * dot})" fill="#000" d="${path}"/>`
+  let y = vertical && rows.length ? pad : (h - q) / 2
   const tw = vertical ? W : W - q - pad,
     th = vertical ? H - q - pad : H
   const tx = vertical ? w / 2 : right ? pad : pad * 2 + q
@@ -227,7 +233,13 @@ function draw(b: LabelBin, s: Settings, w: number, h: number, index: number) {
   }
   const total = rows.reduce((sum, [, weight]) => sum + weight, 0)
   const font = Math.min(th / (total * 1.38), (Math.min(w, h) * 0.116 * s.font) / 100)
-  let ty = (vertical ? pad * 2 + q : pad) + (th - font * total * 1.38) / 2
+  const textHeight = font * total * 1.38
+  const compactPortraitRoll = s.paper === '1 × 3.5 in' && h > w && rows.length > 0
+  if (compactPortraitRoll) y = (h - (q + pad + textHeight)) / 2
+  let ty = compactPortraitRoll
+    ? y + q + pad
+    : (vertical ? pad * 2 + q : pad) + (th - textHeight) / 2
+  let out = `<path transform="translate(${x} ${y}) scale(${modules * dot})" fill="#000" d="${path}"/>`
   for (const [line, weight] of rows) {
     const chars = Array.from(line)
     const units = chars.reduce((n, c) => n + advance(c), 0)

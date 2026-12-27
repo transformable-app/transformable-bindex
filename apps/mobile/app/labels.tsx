@@ -1,11 +1,12 @@
 import { formatCode } from '@web/lib/bindex/codes'
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Printer, Share2 } from 'lucide-react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { LabelBin } from '@web/lib/bindex/labels'
+import { airPrintPresets, type LabelBin } from '@web/lib/bindex/labels'
 import { useLabelDesigner } from '@web/lib/bindex/useLabelDesigner'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
+  Platform,
   ScrollView,
   SafeAreaView,
   Switch,
@@ -214,7 +215,9 @@ export default function Labels() {
               }}
             >
               <Printer size={17} color={colors.accentForeground} />
-              <Text style={{ color: colors.accentForeground, fontWeight: '700' }}>Print</Text>
+              <Text style={{ color: colors.accentForeground, fontWeight: '700' }}>
+                {Platform.OS === 'ios' ? 'AirPrint' : 'Print'}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => exportImage(false)}
@@ -381,6 +384,20 @@ export default function Labels() {
           <Text style={{ fontSize: 16, fontWeight: '700', color: textColor }}>
             Design and calibration
           </Text>
+          {Platform.OS === 'ios' ? (
+            <View style={{ gap: 8 }}>
+              <Text style={{ color: textColor, fontWeight: '600' }}>AirPrint stock</Text>
+              <Text style={{ color: muted }}>
+                Choose the matching stock, then select your actual printer on the same Wi-Fi in the
+                iOS print sheet.
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {airPrintPresets.map(({ name, paper, size }) =>
+                  button(`${name} · ${size}`, () => patch('paper', paper)),
+                )}
+              </View>
+            </View>
+          ) : null}
           {controls.map((control) => (
             <View key={control.key} style={{ gap: 7 }}>
               <Text style={{ color: textColor, fontWeight: '600' }}>{control.label}</Text>

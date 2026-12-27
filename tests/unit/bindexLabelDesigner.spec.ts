@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { buildJob, defaults, designs, papers, geometry } from '../../src/lib/bindex/labels'
+import {
+  airPrintPresets,
+  buildJob,
+  defaults,
+  designs,
+  papers,
+  geometry,
+} from '../../src/lib/bindex/labels'
 import { quickJob, useLabelDesigner } from '../../src/lib/bindex/useLabelDesigner'
 import { qrSvgPath } from '../../src/lib/bindex/qr'
 import { binLink } from '../../src/lib/bindex/links'
@@ -22,6 +29,28 @@ const visibleText = (svg: string) =>
     .map(([, text]) => text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
     .join(' ')
 describe('Label designer', () => {
+  it.each(airPrintPresets)('prepares one AirPrint label per page for $name', async ({ paper }) => {
+    const storage = {
+      async getItem() {
+        return null
+      },
+      async setItem() {},
+    }
+    const { result } = renderHook(() => useLabelDesigner(bins, undefined, storage))
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    act(() => result.current.patch('landscape', true))
+    act(() => result.current.patch('paper', paper))
+    const { job, settings } = result.current
+    expect(settings).toMatchObject({ mono: true, landscape: false, cuts: false })
+    const dimensions = {
+      '1 × 3.5 in': [25.4, 88.9],
+      '62 mm roll': [62, 100],
+      '4 × 6 in': [101.6, 152.4],
+    }
+    expect([job?.width, job?.height]).toEqual(dimensions[paper])
+    expect(job?.pages).toHaveLength(2)
+  })
+
   it.each(['1', '2', '4', '6'])('fits names on large labels at %s per page', (count) => {
     for (const paper of ['Letter', 'A4']) {
       const job = buildJob([bin], { ...defaults, paper, count }, copies)
@@ -78,6 +107,28 @@ describe('Label designer', () => {
     expect(roll.pages).toHaveLength(3)
     expect(roll.width).toBe(101.6)
     expect(roll.height).toBe(152.4)
+    const narrowRoll = buildJob([bin], { ...defaults, paper: '1 × 3.5 in' }, copies)
+    expect(narrowRoll.width).toBe(25.4)
+    expect(narrowRoll.height).toBe(88.9)
+    expect(visibleText(narrowRoll.labels[0])).toContain('Camping gear')
+  })
+  it('centers the QR and text block on the portrait 1 × 3.5 in preset with padded spacing', () => {
+    const settings = {
+      ...defaults,
+      paper: '1 × 3.5 in',
+      room: false,
+      zone: false,
+    }
+    const label = buildJob([bin], settings, copies).labels[0]
+    const qr = label.match(/<path transform="translate\([\d.]+ ([\d.]+)\) scale\(([\d.]+)\)"/)
+    const text = label.match(/<text\b[^>]*\by="([\d.]+)"[^>]*\bfont-size="([\d.]+)"/)
+    expect(qr).not.toBeNull()
+    expect(text).not.toBeNull()
+    const qrTop = Number(qr?.[1])
+    const qrSize = Number(qr?.[2]) * qrSvgPath(binLink(bin.code), 4).viewBoxSize
+    const textTop = Number(text?.[1]) - Number(text?.[2])
+    const pad = 25.4 * 0.055
+    expect(textTop - qrTop - qrSize).toBeCloseTo(pad, 2)
   })
   it('skips used slots on the first page only and applies calibration offsets', () => {
     const s = { ...defaults, paper: 'Avery 5163', start: 8, skip: '9', x: 1, y: -1 }
