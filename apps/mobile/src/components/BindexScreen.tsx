@@ -1,4 +1,5 @@
 import { isChecklistEmoji } from '@web/lib/bindex/emoji'
+import { exportBins } from '@web/lib/bindex/binExport'
 import React, { useState } from 'react'
 import Constants from 'expo-constants'
 import {
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react-native'
 import { router } from 'expo-router'
 import * as FileSystem from 'expo-file-system'
+import { File, Paths } from 'expo-file-system/next'
 import * as Sharing from 'expo-sharing'
 import { LifetimeActions } from '@/lib/BillingProvider'
 import { useInventory } from '@/lib/InventoryContext'
@@ -198,6 +200,32 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
       }
     } catch {
       Alert.alert('Export failed', 'Could not write inventory file.')
+    }
+  }
+  const exportBinsFile = async (format: 'csv' | 'xlsx') => {
+    const isExcel = format === 'xlsx'
+    const extension = isExcel ? 'xlsx' : 'csv'
+    const mimeType = isExcel
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'text/csv'
+    try {
+      const bytes = exportBins(data.containers, format)
+      const filename = `bindex-bins-${Date.now()}.${extension}`
+      const file = new File(Paths.cache, filename)
+      file.write(bytes)
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType,
+          dialogTitle: `Export Bindex bins (${isExcel ? 'Excel' : 'CSV'})`,
+        })
+      } else {
+        Alert.alert('Export saved', file.uri)
+      }
+    } catch (error) {
+      Alert.alert(
+        'Export failed',
+        error instanceof Error ? error.message : 'Could not create the bins export file.',
+      )
     }
   }
   const title =
@@ -1037,6 +1065,8 @@ function HomeScreen({ page }: { page: 'home' | 'rooms' | 'scan' | 'checklists' |
             <LifetimeActions settings />
             {button(Printer, 'Print QR labels', () => router.push('/labels'))}
             {button(Download, 'Export inventory JSON', () => void exportData())}
+            {button(Download, 'Export bins (CSV)', () => void exportBinsFile('csv'))}
+            {button(Download, 'Export bins (Excel)', () => void exportBinsFile('xlsx'))}
             <Text style={{ color: colors.dim, marginVertical: 14 }}>
               {isDemoMode
                 ? 'Local demo · Cloud backup is off'

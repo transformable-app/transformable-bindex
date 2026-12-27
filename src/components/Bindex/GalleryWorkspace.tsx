@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { isBinEmoji, isChecklistEmoji } from '@/lib/bindex/emoji'
+import { exportBins } from '@/lib/bindex/binExport'
 import { demoContainers, demoRooms } from '@/lib/bindex/demoInventory'
 import { AccountDialog } from './AccountDialog'
 import { api, ref, homePath, type Account, type Inventory } from './account'
@@ -351,10 +352,33 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
         type: 'application/json',
       },
     )
+    download(blob, 'bindex-inventory.json')
+  }
+
+  function exportSpreadsheet(format: 'csv' | 'xlsx') {
+    const inventory = bins.map((bin) => {
+      const container = snapshot?.containers.find((c) => c.code === bin.code)
+      const items =
+        snapshot && container
+          ? snapshot.items.filter((item) => ref(item.container) === container.id)
+          : bin.items.map((name) => ({ name }))
+      return { ...bin, zoneLabel: bin.zone, items }
+    })
+    const type =
+      format === 'csv'
+        ? 'text/csv;charset=utf-8'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    download(
+      new Blob([new Uint8Array(exportBins(inventory, format))], { type }),
+      'bindex-bins.' + format,
+    )
+  }
+
+  function download(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    anchor.download = 'bindex-inventory.json'
+    anchor.download = filename
     anchor.click()
     URL.revokeObjectURL(url)
   }
@@ -1113,6 +1137,15 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
                     <ChevronRight />
                   </button>
                 )}
+                {(['csv', 'xlsx'] as const).map((format) => (
+                  <button key={format} onClick={() => exportSpreadsheet(format)}>
+                    <span>
+                      <Download />
+                      Export bins ({format === 'csv' ? 'CSV' : 'Excel'})
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ))}
                 <button onClick={exportJSON}>
                   <span>
                     <Download />
