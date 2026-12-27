@@ -1325,7 +1325,7 @@ export function GalleryWorkspace({ linkedCode }: { linkedCode?: string } = {}) {
               <a href="https://transformable.app">transformable.app</a>
             </span>
             <nav aria-label="Bindex information">
-              <a href="https://transformable.com/bindex">About Bindex</a>
+              <a href="https://transformable.app/bindex">About Bindex</a>
               <a href="https://github.com/transformable-app/transformable-bindex">GitHub</a>
               <a href="https://github.com/transformable-app/transformable-bindex#features">
                 Features
